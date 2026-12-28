@@ -11,6 +11,7 @@ dependencies:
     sdk: flutter
   crypto: ^3.0.5
   dio: ^5.7.0
+  ffi: ^2.1.4
   drift: ^2.22.1
   drift_flutter: ^0.2.3
   flutter_riverpod: ^2.6.1
