@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sofey/app/theme/tokens.dart';
+import 'package:sofey/features/talk/talk_screen.dart';
 import 'package:sofey/services/llm/llm_service.dart';
 
 GoRouter buildSofeyRouter({required int Function() readAvailableRamMb}) {
@@ -27,12 +28,7 @@ GoRouter buildSofeyRouter({required int Function() readAvailableRamMb}) {
             routes: [
               GoRoute(
                 path: '/talk',
-                builder: (_, __) => _StagePlaceholder(
-                  title: 'Talk',
-                  useVideoLoop: LlmService.shouldPlayAvatarVideo(
-                    availableRamMb: readAvailableRamMb(),
-                  ),
-                ),
+                builder: (_, __) => const TalkScreen(),
               ),
             ],
           ),
