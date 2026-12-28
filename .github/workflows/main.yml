@@ -2,7 +2,9 @@ name: Build Sofey Debug APK
 
 on:
   push:
-    branches: [main, 'feat/**']
+    # mrabdelkader2026-stack-patch-1 is GitHub's default name for the branch this
+    # engine slice is built on; drop it once the work lands on feat/*.
+    branches: [main, 'feat/**', 'mrabdelkader2026-stack-patch-1']
   workflow_dispatch:
 
 permissions:
