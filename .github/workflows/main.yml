@@ -21,17 +21,38 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Bootstrap missing Android Gradle files without overwriting custom code
+      - name: Bootstrap Android Gradle files using Flutter's own valid manifest
         run: |
           mkdir -p /tmp/sofey_backup
           cp pubspec.yaml analysis_options.yaml /tmp/sofey_backup/
           cp -r lib test /tmp/sofey_backup/
-          cp android/app/src/main/AndroidManifest.xml /tmp/sofey_backup/AndroidManifest.xml
+          rm -f android/app/src/main/AndroidManifest.xml
           flutter create . --org com.sofey --project-name sofey --platforms=android
           cp /tmp/sofey_backup/pubspec.yaml /tmp/sofey_backup/analysis_options.yaml .
           rm -rf lib test
           cp -r /tmp/sofey_backup/lib /tmp/sofey_backup/test .
-          cp /tmp/sofey_backup/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+
+      - name: Inject permissions into Flutter's generated AndroidManifest.xml
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          text = p.read_text()
+          perms = "\n".join([
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />',
+              '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />',
+              '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />',
+              '    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />',
+          ])
+          idx = text.index(">") + 1
+          text = text[:idx] + "\n" + perms + text[idx:]
+          text = text.replace('android:label="sofey"', 'android:label="Sofey"')
+          p.write_text(text)
+          PY
 
       - name: Install packages and generate Drift code
         run: |
