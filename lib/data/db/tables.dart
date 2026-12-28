@@ -21,7 +21,7 @@ class Turns extends Table {
   IntColumn get id => integer().autoIncrement()();
   DateTimeColumn get at => dateTime()();
   TextColumn get speaker => textEnum<Speaker>()();
-  TextColumn get text => text()();
+  TextColumn get content => text()();
   TextColumn get glossEn => text().nullable()();
   TextColumn get lang => text().withDefault(const Constant('ar-EG'))();
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
