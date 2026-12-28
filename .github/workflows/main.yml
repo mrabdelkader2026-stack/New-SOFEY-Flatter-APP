@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   debug-apk:
     runs-on: ubuntu-latest
@@ -69,3 +72,17 @@ jobs:
         with:
           name: sofey-arm64-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+
+      - name: Publish APK to a release (direct .apk link)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          cp build/app/outputs/flutter-apk/app-debug.apk sofey-debug-arm64.apk
+          NOTES="Debug arm64 build from run ${{ github.run_number }} (commit ${{ github.sha }})"
+          if gh release view debug-latest >/dev/null 2>&1; then
+            gh release upload debug-latest sofey-debug-arm64.apk --clobber
+            gh release edit debug-latest --notes "$NOTES"
+          else
+            gh release create debug-latest sofey-debug-arm64.apk --title "Sofey debug build (latest)" --notes "$NOTES" --latest
+          fi
