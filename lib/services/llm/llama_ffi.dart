@@ -151,6 +151,10 @@ final class SofeyLlamaHandle implements LlamaHandle {
     String prompt,
     int maxTokens, {
     required void Function(String token) onToken,
+    double temperature = 0.8,
+    int topK = 40,
+    double topP = 0.92,
+    double repeatPenalty = 1.15,
   }) {
     if (_disposed) throw StateError('The model was already unloaded.');
     final promptPtr = prompt.toNativeUtf8();
@@ -167,10 +171,10 @@ final class SofeyLlamaHandle implements LlamaHandle {
         _handle,
         promptPtr,
         maxTokens,
-        0.7,
-        40,
-        0.9,
-        1.1,
+        temperature,
+        topK,
+        topP,
+        repeatPenalty,
         callable.nativeFunction,
         nullptr,
         errPtr,
