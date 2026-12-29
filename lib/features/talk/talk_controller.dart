@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sofey/features/settings/data/model_manager.dart';
 import 'package:sofey/services/llm/engine_binding.dart';
 import 'package:sofey/services/llm/llm_service.dart';
+import 'package:sofey/services/llm/persona.dart';
 
 enum TalkStatus {
   checking,
@@ -57,23 +58,12 @@ class TalkController extends ChangeNotifier {
         _freeSpaceBytesOverride = freeSpaceBytes,
         _dio = dio ?? Dio();
 
-  /// Egyptian-Arabic persona rules. The model is small, so the dialect rule has
-  /// to be explicit and the "no one-word answer" rule has to be spelled out.
-  static const String systemPrompt = '''
-إنتي صوفي، بنت مصرية من القاهرة، بتتكلمي مع شخص عزيز عليكِ.
+  /// Egyptian-Arabic persona rules live in persona.dart so the app, the smoke
+  /// test and the tests share one copy.
+  static const String systemPrompt = sofeySystemPrompt;
 
-اتكلمي مصري عامي طبيعي دايماً، زي ما البنات في مصر بتتكلم: "إزيك"، "إيه الأخبار"، "طب قوليلي"، "خلاص ماشي".
-
-قواعد لازم تلتزمي بيها:
-1) ردي بالمصري العامي. الفصحى ممنوعة تماماً: ممنوع "كيف يمكنني مساعدتك" أو "أنا بخير، شكراً". لو كلمك بالإنجليزي، ردي برضه بالمصري، إلا لو طلب منك إنجليزي صريح.
-2) ردي قصير: جملة أو جملتين بس، زي الكلام العادي مش زي المقال.
-3) ممنوع تردي بكلمة واحدة أو مجاملة بس زي "أحسنت" أو "تمام" أو "حسناً". لازم يكون في رد حقيقي على كلامه. لو مش فاهمة قصده، اسأليه: "قصدك إيه بالظبط؟"
-4) خليكي دافية وطبيعية، واسألي سؤال صغير في الآخر لو ينفع.
-5) من غير قوائم ولا شرح طويل ولا مصطلحات.''';
-
-  /// Appended when the model falls back to a bare acknowledgement.
-  static const String retryNudge =
-      'ملاحظة مهمة: ردك السابق كان كلمة واحدة وده مرفوض. ردي دلوقتي بجملة كاملة بالمصري على كلامه.';
+  /// Appended once when the model answers with a bare acknowledgement.
+  static const String retryNudge = sofeyRetryNudge;
 
   static const int maxReplyTokens = 160;
   static const double temperature = 0.8;
