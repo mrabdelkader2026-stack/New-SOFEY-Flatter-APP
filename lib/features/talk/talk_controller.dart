@@ -43,12 +43,16 @@ class ChatTurn {
 class TalkController extends ChangeNotifier {
   TalkController({
     LlmService? service,
-    this.tierId = 'balanced',
+    LlmService Function()? serviceFactory,
+    String tierId = 'balanced',
     Future<Directory> Function()? modelsDir,
     Future<bool> Function(int megabytes)? confirmMobileData,
     Future<int> Function()? freeSpaceBytes,
     Dio? dio,
-  })  : _service = service ?? createSofeyLlmService(),
+  })  : _tierId = tierId,
+        _service = service ?? (serviceFactory ?? createSofeyLlmService)(),
+        _serviceFactory = serviceFactory ??
+            (service != null ? (() => service) : createSofeyLlmService),
         _modelsDirOverride = modelsDir,
         _confirmMobileData = confirmMobileData,
         _freeSpaceBytesOverride = freeSpaceBytes,
@@ -57,8 +61,9 @@ class TalkController extends ChangeNotifier {
   static const String systemPrompt =
       'إنتي صوفي، بتتكلمي مصري طبيعي ودافي. ردي بجمل قصيرة وواضحة.';
 
-  final LlmService _service;
-  final String tierId;
+  LlmService _service;
+  final LlmService Function() _serviceFactory;
+  String _tierId;
   final Future<Directory> Function()? _modelsDirOverride;
   final Future<bool> Function(int megabytes)? _confirmMobileData;
   final Future<int> Function()? _freeSpaceBytesOverride;
@@ -74,7 +79,40 @@ class TalkController extends ChangeNotifier {
   ModelManager? _manager;
   Directory? _dir;
 
-  ModelTier get tier => ModelManager.tiers[tierId] ?? ModelManager.tiers['balanced']!;
+  /// Tier currently selected on the Talk screen. Balanced by default.
+  String get tierId => _tierId;
+
+  ModelTier get tier =>
+      ModelManager.tiers[_tierId] ?? ModelManager.tiers['balanced']!;
+
+  /// Tiers offered in the UI, lightest first.
+  List<ModelTier> get offeredTiers => [
+        ModelManager.tiers['light']!,
+        ModelManager.tiers['balanced']!,
+      ];
+
+  /// Switches model tier. Unloads the engine first when one is loaded, so the
+  /// phone never holds a model that no longer matches what the screen says.
+  Future<void> selectTier(String id) async {
+    if (id == _tierId || !ModelManager.tiers.containsKey(id)) return;
+    if (isStreaming || status == TalkStatus.downloading || status == TalkStatus.loading) {
+      return;
+    }
+    final hadEngine = status == TalkStatus.engineReady;
+    _tierId = id;
+    error = null;
+    downloadProgress = 0;
+    if (hadEngine) {
+      await _service.dispose();
+      _service = _serviceFactory();
+    }
+    if (_dir == null) {
+      status = TalkStatus.checking;
+    } else {
+      status = await modelFile.exists() ? TalkStatus.modelReady : TalkStatus.noModel;
+    }
+    _notify();
+  }
 
   bool get isStreaming => _sub != null;
 
