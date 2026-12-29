@@ -15,6 +15,7 @@ import 'dart:io';
 import '../lib/services/llm/chat_template.dart';
 import '../lib/services/llm/llama_ffi.dart';
 import '../lib/services/llm/llm_service.dart';
+import '../lib/services/llm/persona.dart';
 
 /// Top-level on purpose: this is what the app hands to the inference isolate.
 LlamaBinding smokeBindingFactory() => SofeyLlamaBinding(
@@ -127,10 +128,7 @@ Future<void> main(List<String> args) async {
     final reply = StringBuffer();
     var chunks = 0;
     await for (final chunk in chat.reply(
-      system: 'إنتي صوفي، بنت مصرية من القاهرة. اتكلمي مصري عامي دايماً. '
-          'الفصحى ممنوعة: ممنوع "كيف يمكنني مساعدتك" أو "أنا بخير، شكراً". '
-          'ردي بجملة أو جملتين. ممنوع تردي بكلمة واحدة أو مجاملة بس زي '
-          '"أحسنت" أو "تمام".',
+      system: sofeySystemPrompt,
       userMessage: 'إزيك يا صوفي، قوليلي جملة واحدة تسويني الصبح',
       maxTokens: 48,
       template: chatmlTemplate,
