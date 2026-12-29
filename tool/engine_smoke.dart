@@ -127,7 +127,10 @@ Future<void> main(List<String> args) async {
     final reply = StringBuffer();
     var chunks = 0;
     await for (final chunk in chat.reply(
-      system: 'إنتي صوفي، بتتكلمي مصري طبيعي ودافي. ردي بجمل قصيرة.',
+      system: 'إنتي صوفي، بنت مصرية من القاهرة. اتكلمي مصري عامي دايماً. '
+          'الفصحى ممنوعة: ممنوع "كيف يمكنني مساعدتك" أو "أنا بخير، شكراً". '
+          'ردي بجملة أو جملتين. ممنوع تردي بكلمة واحدة أو مجاملة بس زي '
+          '"أحسنت" أو "تمام".',
       userMessage: 'إزيك يا صوفي، قوليلي جملة واحدة تسويني الصبح',
       maxTokens: 48,
       template: chatmlTemplate,
@@ -144,6 +147,10 @@ Future<void> main(List<String> args) async {
     }
     if (text.contains('<|im_start|>') || text.contains('<|im_end|>')) {
       stderr.writeln('FAIL: stop marker leaked into the reply');
+      exit(1);
+    }
+    if (isDegenerateReply(text)) {
+      stderr.writeln('FAIL: reply was a bare acknowledgement, not an answer');
       exit(1);
     }
   }
