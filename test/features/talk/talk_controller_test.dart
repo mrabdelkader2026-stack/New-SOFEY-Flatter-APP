@@ -16,6 +16,10 @@ class _EchoHandle implements LlamaHandle {
     String prompt,
     int maxTokens, {
     required void Function(String token) onToken,
+    double temperature = 0.8,
+    int topK = 40,
+    double topP = 0.92,
+    double repeatPenalty = 1.15,
   }) {
     onToken('أهلاً');
     onToken(' بيك');
@@ -38,6 +42,52 @@ class _EchoBinding implements LlamaBinding {
 }
 
 LlamaBinding echoBindingFactory() => _EchoBinding();
+
+int _retryCalls = 0;
+
+class _RetryHandle implements LlamaHandle {
+  @override
+  int get address => 0x3000;
+
+  @override
+  int get contextSize => 1024;
+
+  @override
+  void generate(
+    String prompt,
+    int maxTokens, {
+    required void Function(String token) onToken,
+    double temperature = 0.8,
+    int topK = 40,
+    double topP = 0.92,
+    double repeatPenalty = 1.15,
+  }) {
+    _retryCalls += 1;
+    if (_retryCalls == 1) {
+      onToken('أحسنت');
+    } else {
+      onToken('أهلاً');
+      onToken(' بيك');
+    }
+  }
+
+  @override
+  void cancel() {}
+
+  @override
+  void dispose() {}
+}
+
+class _RetryBinding implements LlamaBinding {
+  @override
+  LlamaHandle load(String path, int ctx, int threads, int gpuLayers) =>
+      _RetryHandle();
+
+  @override
+  void cancelAt(int handleAddress) {}
+}
+
+LlamaBinding retryBindingFactory() => _RetryBinding();
 
 void main() {
   late Directory tempDir;
@@ -105,6 +155,25 @@ void main() {
     await controller.selectTier('balanced');
     expect(controller.tierId, 'balanced');
     expect(controller.status, TalkStatus.modelReady);
+  });
+
+  test('a bare acknowledgement is retried once and the real answer is kept',
+      () async {
+    await File('${tempDir.path}/balanced.gguf').writeAsBytes(const [1, 2, 3]);
+    final controller = TalkController(
+      service: LlmService(retryBindingFactory),
+      modelsDir: () async => tempDir,
+    );
+    addTearDown(controller.dispose);
+
+    await controller.init();
+    await controller.loadModel();
+    await controller.send('انتي بتفهمي اللغة العربية؟');
+
+    expect(controller.turns.length, 2);
+    // The fake lives in the inference isolate, so the proof is the reply text:
+    // the bare 'أحسنت' was replaced by the second, real answer.
+    expect(controller.turns.last.text, 'أهلاً بيك');
   });
 
   test('load failure is reported instead of thrown', () async {
