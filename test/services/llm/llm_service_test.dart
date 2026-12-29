@@ -15,6 +15,10 @@ class _FakeHandle implements LlamaHandle {
     String prompt,
     int maxTokens, {
     required void Function(String token) onToken,
+    double temperature = 0.8,
+    int topK = 40,
+    double topP = 0.92,
+    double repeatPenalty = 1.15,
   }) {
     // Report what the worker actually received, without emitting any string
     // that looks like a stop marker.
