@@ -5,7 +5,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sofey/features/settings/data/model_manager.dart';
-import 'package:sofey/services/llm/chat_template.dart';
 import 'package:sofey/services/llm/engine_binding.dart';
 import 'package:sofey/services/llm/llm_service.dart';
 
@@ -37,9 +36,9 @@ class ChatTurn {
   final bool fromUser;
 }
 
-/// Drives the Talk tab: model download, engine load, one streaming reply at a
-/// time, and cancel. Deliberately plain Dart + ChangeNotifier so the whole
-/// vertical slice is easy to follow.
+/// Drives the Talk tab: tier choice, model download, engine load, one streaming
+/// reply at a time, and cancel. Deliberately plain Dart + ChangeNotifier so the
+/// whole vertical slice is easy to follow.
 class TalkController extends ChangeNotifier {
   TalkController({
     LlmService? service,
@@ -58,8 +57,29 @@ class TalkController extends ChangeNotifier {
         _freeSpaceBytesOverride = freeSpaceBytes,
         _dio = dio ?? Dio();
 
-  static const String systemPrompt =
-      'إنتي صوفي، بتتكلمي مصري طبيعي ودافي. ردي بجمل قصيرة وواضحة.';
+  /// Egyptian-Arabic persona rules. The model is small, so the dialect rule has
+  /// to be explicit and the "no one-word answer" rule has to be spelled out.
+  static const String systemPrompt = '''
+إنتي صوفي، بنت مصرية من القاهرة، بتتكلمي مع شخص عزيز عليكِ.
+
+اتكلمي مصري عامي طبيعي دايماً، زي ما البنات في مصر بتتكلم: "إزيك"، "إيه الأخبار"، "طب قوليلي"، "خلاص ماشي".
+
+قواعد لازم تلتزمي بيها:
+1) ردي بالمصري العامي. الفصحى ممنوعة تماماً: ممنوع "كيف يمكنني مساعدتك" أو "أنا بخير، شكراً". لو كلمك بالإنجليزي، ردي برضه بالمصري، إلا لو طلب منك إنجليزي صريح.
+2) ردي قصير: جملة أو جملتين بس، زي الكلام العادي مش زي المقال.
+3) ممنوع تردي بكلمة واحدة أو مجاملة بس زي "أحسنت" أو "تمام" أو "حسناً". لازم يكون في رد حقيقي على كلامه. لو مش فاهمة قصده، اسأليه: "قصدك إيه بالظبط؟"
+4) خليكي دافية وطبيعية، واسألي سؤال صغير في الآخر لو ينفع.
+5) من غير قوائم ولا شرح طويل ولا مصطلحات.''';
+
+  /// Appended when the model falls back to a bare acknowledgement.
+  static const String retryNudge =
+      'ملاحظة مهمة: ردك السابق كان كلمة واحدة وده مرفوض. ردي دلوقتي بجملة كاملة بالمصري على كلامه.';
+
+  static const int maxReplyTokens = 160;
+  static const double temperature = 0.8;
+  static const int topK = 40;
+  static const double topP = 0.92;
+  static const double repeatPenalty = 1.15;
 
   LlmService _service;
   final LlmService Function() _serviceFactory;
@@ -78,6 +98,7 @@ class TalkController extends ChangeNotifier {
   StreamSubscription<String>? _sub;
   ModelManager? _manager;
   Directory? _dir;
+  bool _disposed = false;
 
   /// Tier currently selected on the Talk screen. Balanced by default.
   String get tierId => _tierId;
@@ -91,11 +112,20 @@ class TalkController extends ChangeNotifier {
         ModelManager.tiers['balanced']!,
       ];
 
+  bool get isStreaming => _sub != null;
+
+  bool get canSend =>
+      status == TalkStatus.engineReady && !isStreaming && !_disposed;
+
+  File get modelFile => File('${_dir!.path}/${tier.id}.gguf');
+
   /// Switches model tier. Unloads the engine first when one is loaded, so the
   /// phone never holds a model that no longer matches what the screen says.
   Future<void> selectTier(String id) async {
     if (id == _tierId || !ModelManager.tiers.containsKey(id)) return;
-    if (isStreaming || status == TalkStatus.downloading || status == TalkStatus.loading) {
+    if (isStreaming ||
+        status == TalkStatus.downloading ||
+        status == TalkStatus.loading) {
       return;
     }
     final hadEngine = status == TalkStatus.engineReady;
@@ -109,19 +139,11 @@ class TalkController extends ChangeNotifier {
     if (_dir == null) {
       status = TalkStatus.checking;
     } else {
-      status = await modelFile.exists() ? TalkStatus.modelReady : TalkStatus.noModel;
+      status =
+          await modelFile.exists() ? TalkStatus.modelReady : TalkStatus.noModel;
     }
     _notify();
   }
-
-  bool get isStreaming => _sub != null;
-
-  bool get canSend =>
-      status == TalkStatus.engineReady && !isStreaming && !_disposed;
-
-  bool _disposed = false;
-
-  File get modelFile => File('${_dir!.path}/${tier.id}.gguf');
 
   Future<Directory> _resolveDir() async {
     final override = _modelsDirOverride;
@@ -177,7 +199,8 @@ class TalkController extends ChangeNotifier {
       error = 'Download cancelled.';
     } on ChecksumMismatch {
       status = TalkStatus.noModel;
-      error = 'The downloaded file was incomplete (checksum mismatch). Try again.';
+      error =
+          'The downloaded file was incomplete (checksum mismatch). Try again.';
     } on InsufficientStorage {
       status = TalkStatus.noModel;
       error = 'Not enough free storage for the ${_mb(tier.bytes)} MB model.';
@@ -213,17 +236,41 @@ class TalkController extends ChangeNotifier {
     final text = rawText.trim();
     if (text.isEmpty || !canSend) return;
     turns.add(ChatTurn(text: text, fromUser: true));
-    streaming = '';
     error = null;
+    _notify();
+
+    var reply = await _streamReply(text, systemPrompt);
+    if (isDegenerateReply(reply)) {
+      // A one-word acknowledgement is not an answer; give the model one more
+      // chance with the rule restated. Keep the first reply if this also fails.
+      final retry = await _streamReply(text, '$systemPrompt\n\n$retryNudge');
+      if (!isDegenerateReply(retry)) reply = retry;
+    }
+
+    final finalText = trimToSentenceEnd(reply).trim();
+    if (finalText.isNotEmpty) {
+      turns.add(ChatTurn(text: finalText, fromUser: false));
+    }
+    streaming = '';
+    _notify();
+  }
+
+  Future<String> _streamReply(String userMessage, String system) async {
+    if (_sub != null) return streaming;
+    streaming = '';
     _notify();
 
     final completer = Completer<void>();
     _sub = _service
         .reply(
-          system: systemPrompt,
-          userMessage: text,
-          maxTokens: 200,
+          system: system,
+          userMessage: userMessage,
+          maxTokens: maxReplyTokens,
           template: templateById(tier.templateId),
+          temperature: temperature,
+          topK: topK,
+          topP: topP,
+          repeatPenalty: repeatPenalty,
         )
         .listen(
       (chunk) {
@@ -232,21 +279,17 @@ class TalkController extends ChangeNotifier {
       },
       onError: (Object e) {
         error = _describe(e);
-        _finishReply(completer);
+        _finish(completer);
       },
-      onDone: () => _finishReply(completer),
+      onDone: () => _finish(completer),
       cancelOnError: true,
     );
     await completer.future;
+    return streaming;
   }
 
-  void _finishReply(Completer<void> completer) {
+  void _finish(Completer<void> completer) {
     _sub = null;
-    final text = streaming.trim();
-    if (text.isNotEmpty) {
-      turns.add(ChatTurn(text: text, fromUser: false));
-    }
-    streaming = '';
     if (!completer.isCompleted) completer.complete();
     _notify();
   }
@@ -256,7 +299,7 @@ class TalkController extends ChangeNotifier {
     _service.stop();
     _sub?.cancel();
     _sub = null;
-    final text = streaming.trim();
+    final text = trimToSentenceEnd(streaming).trim();
     if (text.isNotEmpty) {
       turns.add(ChatTurn(text: text, fromUser: false));
     }
