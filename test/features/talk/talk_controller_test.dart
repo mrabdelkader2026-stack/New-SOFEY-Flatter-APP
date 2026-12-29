@@ -86,6 +86,27 @@ void main() {
     expect(controller.streaming, isEmpty);
   });
 
+  test('offers Light and Balanced, defaults to Balanced, follows the tier file',
+      () async {
+    await File('${tempDir.path}/balanced.gguf').writeAsBytes(const [1, 2, 3]);
+    final controller = build();
+    addTearDown(controller.dispose);
+
+    await controller.init();
+    expect(controller.tierId, 'balanced');
+    expect(controller.offeredTiers.map((t) => t.id), ['light', 'balanced']);
+    expect(controller.status, TalkStatus.modelReady);
+
+    await controller.selectTier('light');
+    expect(controller.tierId, 'light');
+    expect(controller.status, TalkStatus.noModel);
+    expect((controller.tier.bytes / (1024 * 1024)).round(), 469);
+
+    await controller.selectTier('balanced');
+    expect(controller.tierId, 'balanced');
+    expect(controller.status, TalkStatus.modelReady);
+  });
+
   test('load failure is reported instead of thrown', () async {
     await File('${tempDir.path}/balanced.gguf').writeAsBytes(const [1, 2, 3]);
     final controller = TalkController(
