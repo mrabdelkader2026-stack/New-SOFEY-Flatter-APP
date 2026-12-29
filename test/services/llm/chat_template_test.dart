@@ -73,4 +73,31 @@ void main() {
       expect(filter.flush(), '<|im');
     });
   });
+
+  group('reply quality helpers', () {
+    test('flags bare acknowledgements and single words as degenerate', () {
+      expect(isDegenerateReply('أحسنت'), isTrue);
+      expect(isDegenerateReply('تمام!'), isTrue);
+      expect(isDegenerateReply('ok'), isTrue);
+      expect(isDegenerateReply(''), isTrue);
+      expect(isDegenerateReply('حسناً.'), isTrue);
+    });
+
+    test('accepts a real sentence', () {
+      expect(isDegenerateReply('أنا بخير، إنت عامل إيه؟'), isFalse);
+      expect(isDegenerateReply('ماشي يا حبيبي'), isFalse);
+    });
+
+    test('trims a rambling reply back to its last finished sentence', () {
+      final long = '${'كلام كتير أوي عن حاجة ' * 12}خلص الكلام هنا. وبعدين كمل '
+          'وقال حاجة ناقصة من غير ما يخلص';
+      final trimmed = trimToSentenceEnd(long);
+      expect(trimmed.endsWith('خلص الكلام هنا.'), isTrue);
+    });
+
+    test('leaves short replies alone', () {
+      expect(trimToSentenceEnd('أهلاً بيك'), 'أهلاً بيك');
+      expect(trimToSentenceEnd('تمام.'), 'تمام.');
+    });
+  });
 }
