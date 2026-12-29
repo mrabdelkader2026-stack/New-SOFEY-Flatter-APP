@@ -31,6 +31,10 @@ abstract interface class LlamaHandle {
     String prompt,
     int maxTokens, {
     required void Function(String token) onToken,
+    double temperature,
+    int topK,
+    double topP,
+    double repeatPenalty,
   });
 
   void cancel();
@@ -57,10 +61,22 @@ final class _LoadErrMsg {
 }
 
 final class _GenerateCmd {
-  const _GenerateCmd(this.requestId, this.prompt, this.maxTokens);
+  const _GenerateCmd(
+    this.requestId,
+    this.prompt,
+    this.maxTokens,
+    this.temperature,
+    this.topK,
+    this.topP,
+    this.repeatPenalty,
+  );
   final int requestId;
   final String prompt;
   final int maxTokens;
+  final double temperature;
+  final int topK;
+  final double topP;
+  final double repeatPenalty;
 }
 
 final class _TokenMsg {
@@ -150,8 +166,12 @@ class LlmService {
     required String system,
     required String userMessage,
     List<String> memories = const [],
-    int maxTokens = 220,
+    int maxTokens = 160,
     ChatTemplate template = chatmlTemplate,
+    double temperature = 0.8,
+    int topK = 40,
+    double topP = 0.92,
+    double repeatPenalty = 1.15,
   }) {
     final port = _toWorker;
     if (port == null || _handleAddress == null) {
@@ -174,6 +194,10 @@ class LlmService {
               userMessage: userMessage,
             ),
             maxTokens,
+            temperature,
+            topK,
+            topP,
+            repeatPenalty,
           ),
         );
       },
@@ -340,6 +364,10 @@ void _llmWorkerMain((SendPort, LlamaBinding Function()) init) {
           msg.prompt,
           msg.maxTokens,
           onToken: (tok) => out.send(_TokenMsg(msg.requestId, tok)),
+          temperature: msg.temperature,
+          topK: msg.topK,
+          topP: msg.topP,
+          repeatPenalty: msg.repeatPenalty,
         );
         out.send(_DoneMsg(msg.requestId));
       } catch (e) {
