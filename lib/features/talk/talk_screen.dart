@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sofey/app/app_state.dart';
 import 'package:sofey/app/theme/tokens.dart';
 import 'package:sofey/features/talk/talk_controller.dart';
 
@@ -85,6 +86,40 @@ class _TalkScreenState extends State<TalkScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Sofey',
+                          style: t.title.copyWith(color: t.text, fontSize: 26)),
+                      Text(_stateLine(),
+                          key: const Key('talk-state-line'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.caption
+                              .copyWith(color: t.textMuted, fontSize: 13.5)),
+                    ],
+                  ),
+                ),
+                Tooltip(
+                  message: 'Voice call joins next — type for now',
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: t.surface,
+                      border: Border.all(color: SofeyPalette.gold),
+                    ),
+                    child: Icon(Icons.mic_none,
+                        color: t.textMuted, size: 26),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             _engineCard(t),
             if (_controller.error != null) ...[
               const SizedBox(height: 8),
@@ -101,6 +136,26 @@ class _TalkScreenState extends State<TalkScreen> {
         ),
       ),
     );
+  }
+
+  String _stateLine() {
+    if (_controller.isStreaming) return 'Sofey is replying…';
+    switch (_controller.status) {
+      case TalkStatus.checking:
+        return 'Checking this phone…';
+      case TalkStatus.noModel:
+        return 'Download the model to start';
+      case TalkStatus.downloading:
+        return 'Downloading the model…';
+      case TalkStatus.modelReady:
+        return 'Model on this phone — tap Load';
+      case TalkStatus.loading:
+        return 'Loading into memory…';
+      case TalkStatus.engineReady:
+        return 'Ready when you are';
+      case TalkStatus.error:
+        return 'Something needs attention';
+    }
   }
 
   Widget _engineCard(SofeyTokens t) {
@@ -196,6 +251,18 @@ class _TalkScreenState extends State<TalkScreen> {
             style: t.caption.copyWith(color: t.textMuted),
           ),
           const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final offered in _controller.offeredTiers)
+                ChoiceChip(
+                  label: Text(offered.label),
+                  selected: offered.id == _controller.tierId,
+                  onSelected: (_) => _controller.selectTier(offered.id),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
           action,
         ],
       ),
@@ -208,7 +275,7 @@ class _TalkScreenState extends State<TalkScreen> {
     if (turns.isEmpty && streaming.isEmpty) {
       return Center(
         child: Text(
-          'Say something to Sofey. Everything runs on this phone.',
+          'Say something to Sofey. Replies are generated on this phone once the model is loaded.',
           textAlign: TextAlign.center,
           style: t.caption.copyWith(color: t.textMuted),
         ),
@@ -230,16 +297,20 @@ class _TalkScreenState extends State<TalkScreen> {
 
   Widget _bubble(SofeyTokens t, String text, {required bool fromUser}) {
     return Align(
-      alignment: fromUser ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: fromUser
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: Container(
         constraints: const BoxConstraints(maxWidth: 320),
         padding: EdgeInsets.symmetric(horizontal: t.cardPad, vertical: 10),
         decoration: BoxDecoration(
-          color: fromUser ? t.accentSoft : t.surface,
+          color: fromUser ? SofeyPalette.indigo : t.surface,
           borderRadius: BorderRadius.circular(t.radiusInput),
           border: Border.all(color: t.border),
         ),
-        child: Text(text, style: t.arabicBody.copyWith(color: t.text)),
+        child: Text(text,
+            style: t.arabicBody.copyWith(
+                color: fromUser ? Colors.white : t.text)),
       ),
     );
   }

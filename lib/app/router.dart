@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sofey/app/theme/tokens.dart';
+import 'package:sofey/app/app_state.dart';
+import 'package:sofey/features/stage/stage_screens.dart';
 import 'package:sofey/features/talk/talk_screen.dart';
-import 'package:sofey/services/llm/llm_service.dart';
 
-GoRouter buildSofeyRouter({required int Function() readAvailableRamMb}) {
+GoRouter buildSofeyRouter() {
   return GoRouter(
     initialLocation: '/together',
     routes: [
@@ -15,12 +15,7 @@ GoRouter buildSofeyRouter({required int Function() readAvailableRamMb}) {
             routes: [
               GoRoute(
                 path: '/together',
-                builder: (_, __) => _StagePlaceholder(
-                  title: 'Together',
-                  useVideoLoop: LlmService.shouldPlayAvatarVideo(
-                    availableRamMb: readAvailableRamMb(),
-                  ),
-                ),
+                builder: (_, __) => const TogetherScreen(),
               ),
             ],
           ),
@@ -36,21 +31,15 @@ GoRouter buildSofeyRouter({required int Function() readAvailableRamMb}) {
             routes: [
               GoRoute(
                 path: '/her',
-                builder: (_, __) => const _StagePlaceholder(
-                  title: 'Her',
-                  useVideoLoop: false,
-                ),
+                builder: (_, __) => const HerScreen(),
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/routines',
-                builder: (_, __) => const _StagePlaceholder(
-                  title: 'Routines',
-                  useVideoLoop: false,
-                ),
+                path: '/routine',
+                builder: (_, __) => const RoutineScreen(),
               ),
             ],
           ),
@@ -58,10 +47,7 @@ GoRouter buildSofeyRouter({required int Function() readAvailableRamMb}) {
             routes: [
               GoRoute(
                 path: '/engine',
-                builder: (_, __) => const _StagePlaceholder(
-                  title: 'Engine',
-                  useVideoLoop: false,
-                ),
+                builder: (_, __) => const EngineScreen(),
               ),
             ],
           ),
@@ -76,46 +62,77 @@ class _SofeyShellScaffold extends StatelessWidget {
 
   final StatefulNavigationShell shell;
 
+  static const _tabs = [
+    (Icons.home_outlined, 'Together'),
+    (Icons.graphic_eq, 'Talk'),
+    (Icons.person_outline, 'Her'),
+    (Icons.calendar_month_outlined, 'Routine'),
+    (Icons.memory_outlined, 'Engine'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).extension<SofeyTokens>()!;
     return Scaffold(
-      backgroundColor: t.bg,
+      backgroundColor: SofeyPalette.deepNavy,
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: t.surface,
-        indicatorColor: t.accentSoft,
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (index) => shell.goBranch(
-          index,
-          initialLocation: index == shell.currentIndex,
-        ),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.forum_outlined), label: 'Together'),
-          NavigationDestination(icon: Icon(Icons.graphic_eq), label: 'Talk'),
-          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: 'Her'),
-          NavigationDestination(icon: Icon(Icons.schedule_outlined), label: 'Routines'),
-          NavigationDestination(icon: Icon(Icons.memory_outlined), label: 'Engine'),
-        ],
-      ),
-    );
-  }
-}
-
-class _StagePlaceholder extends StatelessWidget {
-  const _StagePlaceholder({required this.title, required this.useVideoLoop});
-
-  final String title;
-  final bool useVideoLoop;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).extension<SofeyTokens>()!;
-    return SafeArea(
-      child: Center(
-        child: Text(
-          useVideoLoop ? '$title · MP4 Mood Loop' : '$title · Orb Fallback',
-          style: t.title.copyWith(color: t.text),
+      bottomNavigationBar: Container(
+        color: SofeyPalette.deepNavy,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 68,
+            child: Row(
+              children: [
+                for (var i = 0; i < _tabs.length; i++)
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => shell.goBranch(
+                        i,
+                        initialLocation: i == shell.currentIndex,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _tabs[i].$1,
+                            size: 26,
+                            color: i == shell.currentIndex
+                                ? SofeyPalette.gold
+                                : const Color(0xFF9AA3C7),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _tabs[i].$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: i == shell.currentIndex
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: i == shell.currentIndex
+                                  ? SofeyPalette.gold
+                                  : const Color(0xFF9AA3C7),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: i == shell.currentIndex
+                                  ? SofeyPalette.gold
+                                  : Colors.transparent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
