@@ -149,3 +149,52 @@ class StopFilter {
     return rest;
   }
 }
+
+/// Bare acknowledgements a weak model falls back to instead of answering.
+const Set<String> _bareAcknowledgements = {
+  'أحسنت',
+  'احسنت',
+  'تمام',
+  'حسنا',
+  'حسناً',
+  'طيب',
+  'ماشي',
+  'اوك',
+  'أوك',
+  'أوكي',
+  'اوكي',
+  'شكرا',
+  'شكراً',
+  'ok',
+  'okay',
+  'good',
+  'thanks',
+};
+
+/// True when the reply is not an answer at all: empty, a single word, or a
+/// bare acknowledgement. Those get one retry with a corrective instruction.
+bool isDegenerateReply(String text) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) return true;
+  final words = trimmed
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .toList(growable: false);
+  final normalised =
+      trimmed.replaceAll(RegExp(r'[.!,?؟،…]+'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (_bareAcknowledgements.contains(normalised)) return true;
+  return words.length <= 1;
+}
+
+/// Cuts a rambling reply back to its last finished sentence, so a turn that hit
+/// the token cap does not end mid-thought. Leaves short text alone.
+String trimToSentenceEnd(String text, {int minLength = 180}) {
+  final trimmed = text.trimRight();
+  if (trimmed.length < minLength) return trimmed;
+  if (RegExp(r'[.!?؟…]$').hasMatch(trimmed)) return trimmed;
+  final ends = RegExp(r'[.!?؟…]').allMatches(trimmed).toList(growable: false);
+  if (ends.isEmpty) return trimmed;
+  final cut = ends.last.end;
+  if (cut < trimmed.length * 0.5) return trimmed;
+  return trimmed.substring(0, cut).trimRight();
+}
