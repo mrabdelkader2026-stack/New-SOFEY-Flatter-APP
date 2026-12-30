@@ -64,7 +64,8 @@ class SofeyTokens extends ThemeExtension<SofeyTokens> {
     cardPad: 16,
     radiusCard: 20,
     radiusInput: 15,
-    title: TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700),
+    title:
+        TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700),
     section: TextStyle(
       fontSize: 13,
       height: 16 / 13,
@@ -74,7 +75,8 @@ class SofeyTokens extends ThemeExtension<SofeyTokens> {
     body: TextStyle(fontSize: 14, height: 20 / 14),
     arabicBody: TextStyle(fontSize: 15, height: 1.6, letterSpacing: 0),
     caption: TextStyle(fontSize: 12, height: 16 / 12),
-    label: TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w700),
+    label:
+        TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w700),
   );
 
   static const light = SofeyTokens(
@@ -93,7 +95,8 @@ class SofeyTokens extends ThemeExtension<SofeyTokens> {
     cardPad: 16,
     radiusCard: 20,
     radiusInput: 15,
-    title: TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700),
+    title:
+        TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700),
     section: TextStyle(
       fontSize: 13,
       height: 16 / 13,
@@ -103,7 +106,104 @@ class SofeyTokens extends ThemeExtension<SofeyTokens> {
     body: TextStyle(fontSize: 14, height: 20 / 14),
     arabicBody: TextStyle(fontSize: 15, height: 1.6, letterSpacing: 0),
     caption: TextStyle(fontSize: 12, height: 16 / 12),
-    label: TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w700),
+    label:
+        TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w700),
+  );
+
+  /// Deep Navy + Gold: the previously locked palette, kept as a choice.
+  static const deepNavy = dark;
+
+  static const darkOlive = SofeyTokens(
+    bg: Color(0xFF1E2517),
+    surface: Color(0xFF2A3320),
+    surfaceAlt: Color(0xFF36422A),
+    text: Color(0xFFF5EFE8),
+    textMuted: Color(0xB8F5EFE8),
+    accent: Color(0xFFC6B15C),
+    accentText: Color(0xFFDCC98C),
+    accentSoft: Color(0x338A9A5B),
+    danger: Color(0xFFDC2626),
+    success: Color(0xFF4CAF6D),
+    border: Color(0x33C6B15C),
+    screenPad: 16,
+    cardPad: 16,
+    radiusCard: 20,
+    radiusInput: 15,
+    title:
+        TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700),
+    section: TextStyle(
+      fontSize: 13,
+      height: 16 / 13,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 0.08,
+    ),
+    body: TextStyle(fontSize: 14, height: 20 / 14),
+    arabicBody: TextStyle(fontSize: 15, height: 1.6, letterSpacing: 0),
+    caption: TextStyle(fontSize: 12, height: 16 / 12),
+    label:
+        TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w700),
+  );
+
+  static const velvetGlass = SofeyTokens(
+    bg: Color(0xFF26162C),
+    surface: Color(0xFF35203F),
+    surfaceAlt: Color(0xFF432A52),
+    text: Color(0xFFF5EFE8),
+    textMuted: Color(0xB8F5EFE8),
+    accent: Color(0xFFC484D8),
+    accentText: Color(0xFFE8C4F0),
+    accentSoft: Color(0x339254B0),
+    danger: Color(0xFFDC2626),
+    success: Color(0xFF4CAF6D),
+    border: Color(0x33C484D8),
+    screenPad: 16,
+    cardPad: 16,
+    radiusCard: 20,
+    radiusInput: 15,
+    title:
+        TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700),
+    section: TextStyle(
+      fontSize: 13,
+      height: 16 / 13,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 0.08,
+    ),
+    body: TextStyle(fontSize: 14, height: 20 / 14),
+    arabicBody: TextStyle(fontSize: 15, height: 1.6, letterSpacing: 0),
+    caption: TextStyle(fontSize: 12, height: 16 / 12),
+    label:
+        TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w700),
+  );
+
+  static const warmBrown = SofeyTokens(
+    bg: Color(0xFF2B1A12),
+    surface: Color(0xFF3A2418),
+    surfaceAlt: Color(0xFF4A2E1E),
+    text: Color(0xFFF5EFE8),
+    textMuted: Color(0xB8F5EFE8),
+    accent: Color(0xFFE8B86A),
+    accentText: Color(0xFFF0CD96),
+    accentSoft: Color(0x33E8B86A),
+    danger: Color(0xFFDC2626),
+    success: Color(0xFF4CAF6D),
+    border: Color(0x33E8B86A),
+    screenPad: 16,
+    cardPad: 16,
+    radiusCard: 20,
+    radiusInput: 15,
+    title:
+        TextStyle(fontSize: 22, height: 28 / 22, fontWeight: FontWeight.w700),
+    section: TextStyle(
+      fontSize: 13,
+      height: 16 / 13,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 0.08,
+    ),
+    body: TextStyle(fontSize: 14, height: 20 / 14),
+    arabicBody: TextStyle(fontSize: 15, height: 1.6, letterSpacing: 0),
+    caption: TextStyle(fontSize: 12, height: 16 / 12),
+    label:
+        TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w700),
   );
 
   @override
@@ -172,4 +272,74 @@ class SofeyTokens extends ThemeExtension<SofeyTokens> {
       label: label,
     );
   }
+}
+
+/// The selectable colour themes offered in Background & Ambience.
+/// Dark Olive is the default for fresh installs / no saved choice.
+enum SofeyThemeId {
+  darkOlive('dark-olive'),
+  deepNavy('deep-navy'),
+  velvetGlass('velvet-glass'),
+  warmBrown('warm-brown');
+
+  const SofeyThemeId(this.storageKey);
+
+  /// Value persisted in the local-state JSON.
+  final String storageKey;
+
+  static SofeyThemeId fromStorage(Object? value) {
+    for (final id in values) {
+      if (id.storageKey == value) return id;
+    }
+    return SofeyThemeId.darkOlive;
+  }
+}
+
+@immutable
+class SofeyThemeOption {
+  const SofeyThemeOption({
+    required this.id,
+    required this.label,
+    required this.description,
+    required this.tokens,
+  });
+
+  final SofeyThemeId id;
+  final String label;
+  final String description;
+  final SofeyTokens tokens;
+}
+
+abstract final class SofeyThemes {
+  static const SofeyThemeId defaultId = SofeyThemeId.darkOlive;
+
+  static const List<SofeyThemeOption> all = [
+    SofeyThemeOption(
+      id: SofeyThemeId.darkOlive,
+      label: 'Dark Olive',
+      description: 'Deep olive, sage-gold and cream',
+      tokens: SofeyTokens.darkOlive,
+    ),
+    SofeyThemeOption(
+      id: SofeyThemeId.deepNavy,
+      label: 'Deep Navy + Gold',
+      description: 'Deep navy glass with gold',
+      tokens: SofeyTokens.deepNavy,
+    ),
+    SofeyThemeOption(
+      id: SofeyThemeId.velvetGlass,
+      label: 'Velvet Glass',
+      description: 'Plum velvet with lilac light',
+      tokens: SofeyTokens.velvetGlass,
+    ),
+    SofeyThemeOption(
+      id: SofeyThemeId.warmBrown,
+      label: 'Warm Brown + Gold',
+      description: 'Warm brown with candlelit gold',
+      tokens: SofeyTokens.warmBrown,
+    ),
+  ];
+
+  static SofeyThemeOption byId(SofeyThemeId id) =>
+      all.firstWhere((o) => o.id == id, orElse: () => all.first);
 }

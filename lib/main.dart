@@ -10,6 +10,24 @@ void main() {
   runApp(const ProviderScope(child: SofeyApp()));
 }
 
+ThemeData _sofeyTheme(SofeyTokens tokens, Brightness brightness) {
+  return ThemeData(
+    brightness: brightness,
+    scaffoldBackgroundColor: tokens.bg,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: tokens.accent,
+      brightness: brightness,
+      primary: tokens.accent,
+      onPrimary: tokens.bg,
+      surface: tokens.surface,
+      onSurface: tokens.text,
+      error: tokens.danger,
+    ),
+    extensions: [tokens],
+    useMaterial3: true,
+  );
+}
+
 class SofeyApp extends StatefulWidget {
   const SofeyApp({super.key});
 
@@ -28,24 +46,18 @@ class _SofeyAppState extends State<SofeyApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: sofeyThemeMode,
-      builder: (context, mode, _) => MaterialApp.router(
+    // Rebuilds when the day/night switch flips or a colour theme is
+    // selected in Background & Ambience, so a new theme applies at
+    // runtime with no restart.
+    return ListenableBuilder(
+      listenable: Listenable.merge([sofeyThemeMode, SofeyLocalState.instance]),
+      builder: (context, _) => MaterialApp.router(
         title: 'Sofey',
         debugShowCheckedModeBanner: false,
-        themeMode: mode,
-        darkTheme: ThemeData(
-          brightness: Brightness.dark,
-          scaffoldBackgroundColor: SofeyTokens.dark.bg,
-          extensions: const [SofeyTokens.dark],
-          useMaterial3: true,
-        ),
-        theme: ThemeData(
-          brightness: Brightness.light,
-          scaffoldBackgroundColor: SofeyTokens.light.bg,
-          extensions: const [SofeyTokens.light],
-          useMaterial3: true,
-        ),
+        themeMode: sofeyThemeMode.value,
+        darkTheme:
+            _sofeyTheme(SofeyLocalState.instance.theme.tokens, Brightness.dark),
+        theme: _sofeyTheme(SofeyTokens.light, Brightness.light),
         routerConfig: _router,
       ),
     );

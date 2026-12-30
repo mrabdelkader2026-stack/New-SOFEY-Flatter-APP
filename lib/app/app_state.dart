@@ -3,8 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sofey/app/backgrounds.dart';
+import 'package:sofey/app/theme/tokens.dart';
 
-/// Locked navy + gold palette extras that sit beside [SofeyTokens].
+/// Named palette constants kept for the Deep Navy + Gold theme values.
+/// Screens should read the selected theme through [SofeyTokens] instead.
 abstract final class SofeyPalette {
   static const deepNavy = Color(0xFF0B1026);
   static const navyGlass = Color(0xFF1C264A);
@@ -16,15 +19,32 @@ abstract final class SofeyPalette {
   static const cream = Color(0xFFF5EFE8);
 }
 
-/// Day/night for the Together header switch. Night is the locked navy look.
+/// Day/night for the Together header switch. Night renders the selected
+/// colour theme (Dark Olive by default); Day keeps the light look.
 final ValueNotifier<ThemeMode> sofeyThemeMode =
     ValueNotifier<ThemeMode>(ThemeMode.dark);
+
+/// True while the Engine tab is the visible branch. The shell is an
+/// indexed stack, so Engine stays alive while hidden; it listens to this
+/// to re-check which models are on the phone when it becomes visible
+/// again (e.g. after a download finished in Talk).
+final ValueNotifier<bool> sofeyEngineTabVisible = ValueNotifier<bool>(false);
+
+/// The ambience scenes Sofey ships with today.
+const List<String> sofeyAmbiences = [
+  'Candlelit Loft',
+  'Dancing Together',
+  'Starlit Terrace',
+];
 
 /// Small local state for the base edition: personality sliders, routine
 /// toggles, memories and ambience choice. Persisted as one JSON file in the
 /// app support directory — on-device by default, nothing leaves the phone.
 class SofeyLocalState extends ChangeNotifier {
   SofeyLocalState._();
+
+  /// Test seam: a state backed by [file] instead of the app support dir.
+  SofeyLocalState.forTest(File file) : _file = file;
 
   static final SofeyLocalState instance = SofeyLocalState._();
 
@@ -39,6 +59,17 @@ class SofeyLocalState extends ChangeNotifier {
 
   String ambience = 'Candlelit Loft';
 
+  /// Selected embedded background still. Rome Balcony until Sameh picks
+  /// another in Background & Ambience.
+  String backgroundId = SofeyBackgrounds.defaultId;
+
+  SofeyBackground get background => SofeyBackgrounds.byId(backgroundId);
+
+  /// Selected colour theme. Dark Olive until Sameh picks another.
+  SofeyThemeId themeId = SofeyThemes.defaultId;
+
+  SofeyThemeOption get theme => SofeyThemes.byId(themeId);
+
   final List<String> memories = [];
 
   File? _file;
@@ -48,8 +79,10 @@ class SofeyLocalState extends ChangeNotifier {
     if (_loaded) return;
     _loaded = true;
     try {
-      final dir = await getApplicationSupportDirectory();
-      _file = File('${dir.path}/sofey_local_state.json');
+      if (_file == null) {
+        final dir = await getApplicationSupportDirectory();
+        _file = File('${dir.path}/sofey_local_state.json');
+      }
       if (await _file!.exists()) {
         final data = jsonDecode(await _file!.readAsString());
         if (data is Map<String, dynamic>) {
@@ -61,6 +94,9 @@ class SofeyLocalState extends ChangeNotifier {
           eveningRelax = data['eveningRelax'] as bool? ?? eveningRelax;
           learnTogether = data['learnTogether'] as bool? ?? learnTogether;
           ambience = data['ambience'] as String? ?? ambience;
+          backgroundId =
+              SofeyBackgrounds.byId(data['background'] as String?).id;
+          themeId = SofeyThemeId.fromStorage(data['theme']);
           final mem = data['memories'];
           if (mem is List) {
             memories
@@ -92,6 +128,8 @@ class SofeyLocalState extends ChangeNotifier {
         'eveningRelax': eveningRelax,
         'learnTogether': learnTogether,
         'ambience': ambience,
+        'background': backgroundId,
+        'theme': themeId.storageKey,
         'memories': memories,
       }));
     } catch (_) {
@@ -125,9 +163,23 @@ class SofeyLocalState extends ChangeNotifier {
     _save();
   }
 
-  void setAmbience(String value) {
+  Future<void> setAmbience(String value) {
     ambience = value;
-    _save();
+    return _save();
+  }
+
+  Future<void> setBackground(String id) {
+    backgroundId = SofeyBackgrounds.byId(id).id;
+    return _save();
+  }
+
+  /// Applies [id] immediately (the app listens to this state) and persists
+  /// it. Selecting a colour theme also switches back to Night, since the
+  /// four themes are the dark looks; Day remains the light look.
+  Future<void> setTheme(SofeyThemeId id) {
+    themeId = id;
+    sofeyThemeMode.value = ThemeMode.dark;
+    return _save();
   }
 
   void addMemory(String fact) {
@@ -153,6 +205,8 @@ class SofeyLocalState extends ChangeNotifier {
     eveningRelax = true;
     learnTogether = false;
     ambience = 'Candlelit Loft';
+    backgroundId = SofeyBackgrounds.defaultId;
+    themeId = SofeyThemes.defaultId;
     try {
       if (_file != null && await _file!.exists()) await _file!.delete();
     } catch (_) {}

@@ -17,7 +17,8 @@ void main() {
       expect(
         sofeySystemPrompt.contains(trap),
         isFalse,
-        reason: 'the prompt must not contain "$trap": a small model copies what it reads',
+        reason:
+            'the prompt must not contain "$trap": a small model copies what it reads',
       );
       expect(sofeyRetryNudge.contains(trap), isFalse);
     }
@@ -33,12 +34,22 @@ void main() {
 
   test('retry nudge says what to do and never describes the bad answer', () {
     expect(sofeyRetryNudge, contains('جملة كاملة'));
-    expect(sofeyRetryNudge, contains('بالمصري'));
+    expect(sofeyRetryNudge, contains('بنفس لغة كلامه'));
+    expect(sofeyRetryNudge, contains('بالإنجليزي'));
     expect(sofeyRetryNudge.contains('مرفوض'), isFalse);
     expect(sofeyRetryNudge.contains('كلمة واحدة'), isFalse);
   });
 
   test('stays short enough to leave room for the conversation', () {
     expect(sofeySystemPrompt.length, lessThan(900));
+  });
+
+  test('answers in the language he writes in and never refuses one', () {
+    expect(sofeySystemPrompt, contains('بنفس لغة كلامه'));
+    expect(sofeySystemPrompt, contains('لو كتب إنجليزي ردي بالإنجليزي'));
+    expect(sofeySystemPrompt, contains('عمرك ما ترفضي لغة'));
+    expect(sofeySystemPrompt, contains('what are you up to?'));
+    // The old rule that caused an Arabic refusal to an English message.
+    expect(sofeySystemPrompt.contains('ردي بالمصري برضه'), isFalse);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sofey/app/app_state.dart';
+import 'package:sofey/app/theme/tokens.dart';
 import 'package:sofey/features/stage/stage_screens.dart';
 import 'package:sofey/features/talk/talk_screen.dart';
 
@@ -72,11 +73,17 @@ class _SofeyShellScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context).extension<SofeyTokens>()!;
+    // Tell Engine when its tab becomes visible so it re-checks the models
+    // on this phone (the indexed stack keeps it alive while hidden).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      sofeyEngineTabVisible.value = shell.currentIndex == _tabs.length - 1;
+    });
     return Scaffold(
-      backgroundColor: SofeyPalette.deepNavy,
+      backgroundColor: t.bg,
       body: shell,
       bottomNavigationBar: Container(
-        color: SofeyPalette.deepNavy,
+        color: t.bg,
         child: SafeArea(
           top: false,
           child: SizedBox(
@@ -97,8 +104,8 @@ class _SofeyShellScaffold extends StatelessWidget {
                             _tabs[i].$1,
                             size: 26,
                             color: i == shell.currentIndex
-                                ? SofeyPalette.gold
-                                : const Color(0xFF9AA3C7),
+                                ? t.accent
+                                : t.textMuted,
                           ),
                           const SizedBox(height: 3),
                           Text(
@@ -111,8 +118,8 @@ class _SofeyShellScaffold extends StatelessWidget {
                                   ? FontWeight.w700
                                   : FontWeight.w500,
                               color: i == shell.currentIndex
-                                  ? SofeyPalette.gold
-                                  : const Color(0xFF9AA3C7),
+                                  ? t.accent
+                                  : t.textMuted,
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -122,7 +129,7 @@ class _SofeyShellScaffold extends StatelessWidget {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: i == shell.currentIndex
-                                  ? SofeyPalette.gold
+                                  ? t.accent
                                   : Colors.transparent,
                             ),
                           ),

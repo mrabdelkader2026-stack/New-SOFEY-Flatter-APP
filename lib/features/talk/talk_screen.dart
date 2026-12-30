@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:sofey/app/app_state.dart';
 import 'package:sofey/app/theme/tokens.dart';
 import 'package:sofey/features/talk/talk_controller.dart';
 
@@ -111,10 +110,9 @@ class _TalkScreenState extends State<TalkScreen> {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: t.surface,
-                      border: Border.all(color: SofeyPalette.gold),
+                      border: Border.all(color: t.accent),
                     ),
-                    child: Icon(Icons.mic_none,
-                        color: t.textMuted, size: 26),
+                    child: Icon(Icons.mic_none, color: t.textMuted, size: 26),
                   ),
                 ),
               ],
@@ -164,7 +162,8 @@ class _TalkScreenState extends State<TalkScreen> {
     final Widget action;
     switch (_controller.status) {
       case TalkStatus.checking:
-        action = Text('Checking model…', style: t.caption.copyWith(color: t.textMuted));
+        action = Text('Checking model…',
+            style: t.caption.copyWith(color: t.textMuted));
         break;
       case TalkStatus.noModel:
         action = FilledButton(
@@ -204,7 +203,8 @@ class _TalkScreenState extends State<TalkScreen> {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             const SizedBox(width: 8),
-            Text('Loading into memory…', style: t.caption.copyWith(color: t.textMuted)),
+            Text('Loading into memory…',
+                style: t.caption.copyWith(color: t.textMuted)),
           ],
         );
         break;
@@ -244,7 +244,8 @@ class _TalkScreenState extends State<TalkScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(tier.label.isEmpty ? 'Model: ${tier.id}' : tier.label, style: t.body.copyWith(color: t.text)),
+          Text(tier.label.isEmpty ? 'Model: ${tier.id}' : tier.label,
+              style: t.body.copyWith(color: t.text)),
           const SizedBox(height: 2),
           Text(
             '${tier.quant} · $sizeMb MB · llama.cpp arm64',
@@ -287,7 +288,8 @@ class _TalkScreenState extends State<TalkScreen> {
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         if (index >= turns.length) {
-          return _bubble(t, streaming.isEmpty ? '…' : streaming, fromUser: false);
+          return _bubble(t, streaming.isEmpty ? '…' : streaming,
+              fromUser: false);
         }
         final turn = turns[index];
         return _bubble(t, turn.text, fromUser: turn.fromUser);
@@ -304,13 +306,11 @@ class _TalkScreenState extends State<TalkScreen> {
         constraints: const BoxConstraints(maxWidth: 320),
         padding: EdgeInsets.symmetric(horizontal: t.cardPad, vertical: 10),
         decoration: BoxDecoration(
-          color: fromUser ? SofeyPalette.indigo : t.surface,
+          color: fromUser ? t.accentSoft : t.surface,
           borderRadius: BorderRadius.circular(t.radiusInput),
           border: Border.all(color: t.border),
         ),
-        child: Text(text,
-            style: t.arabicBody.copyWith(
-                color: fromUser ? Colors.white : t.text)),
+        child: Text(text, style: t.arabicBody.copyWith(color: t.text)),
       ),
     );
   }
@@ -333,7 +333,8 @@ class _TalkScreenState extends State<TalkScreen> {
               hintStyle: t.caption.copyWith(color: t.textMuted),
               filled: true,
               fillColor: t.surface,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(t.radiusInput),
                 borderSide: BorderSide(color: t.border),
