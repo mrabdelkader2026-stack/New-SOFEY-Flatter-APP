@@ -30,6 +30,9 @@ final ValueNotifier<ThemeMode> sofeyThemeMode =
 /// again (e.g. after a download finished in Talk).
 final ValueNotifier<bool> sofeyEngineTabVisible = ValueNotifier<bool>(false);
 
+/// Which tab the shell is showing right now (0 = Together).
+final ValueNotifier<int> sofeyActiveTabIndex = ValueNotifier<int>(0);
+
 /// The ambience scenes Sofey ships with today.
 const List<String> sofeyAmbiences = [
   'Candlelit Loft',
@@ -70,6 +73,12 @@ class SofeyLocalState extends ChangeNotifier {
 
   SofeyThemeOption get theme => SofeyThemes.byId(themeId);
 
+  /// Whether Sofey keeps new memories on this phone (Engine → Privacy).
+  bool memoriesEnabled = true;
+
+  /// Flat backdrop, no motion (Engine → Reduced effects).
+  bool reducedEffects = false;
+
   final List<String> memories = [];
 
   File? _file;
@@ -96,6 +105,8 @@ class SofeyLocalState extends ChangeNotifier {
           ambience = data['ambience'] as String? ?? ambience;
           backgroundId =
               SofeyBackgrounds.byId(data['background'] as String?).id;
+          memoriesEnabled = data['memoriesEnabled'] as bool? ?? memoriesEnabled;
+          reducedEffects = data['reducedEffects'] as bool? ?? reducedEffects;
           themeId = SofeyThemeId.fromStorage(data['theme']);
           final mem = data['memories'];
           if (mem is List) {
@@ -129,6 +140,8 @@ class SofeyLocalState extends ChangeNotifier {
         'learnTogether': learnTogether,
         'ambience': ambience,
         'background': backgroundId,
+        'memoriesEnabled': memoriesEnabled,
+        'reducedEffects': reducedEffects,
         'theme': themeId.storageKey,
         'memories': memories,
       }));
@@ -182,7 +195,18 @@ class SofeyLocalState extends ChangeNotifier {
     return _save();
   }
 
+  Future<void> setMemoriesEnabled(bool value) {
+    memoriesEnabled = value;
+    return _save();
+  }
+
+  Future<void> setReducedEffects(bool value) {
+    reducedEffects = value;
+    return _save();
+  }
+
   void addMemory(String fact) {
+    if (!memoriesEnabled) return;
     final text = fact.trim();
     if (text.isEmpty) return;
     memories.insert(0, text);
@@ -207,6 +231,8 @@ class SofeyLocalState extends ChangeNotifier {
     ambience = 'Candlelit Loft';
     backgroundId = SofeyBackgrounds.defaultId;
     themeId = SofeyThemes.defaultId;
+    memoriesEnabled = true;
+    reducedEffects = false;
     try {
       if (_file != null && await _file!.exists()) await _file!.delete();
     } catch (_) {}
