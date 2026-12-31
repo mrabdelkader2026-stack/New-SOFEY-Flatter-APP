@@ -166,6 +166,21 @@ class TalkController extends ChangeNotifier {
     _notify();
   }
 
+  /// Re-checks the model file on disk without disturbing a loaded engine.
+  /// Called when the Together tab becomes visible again, so a download that
+  /// finished in Engine is picked up.
+  Future<void> refreshPresence() async {
+    if (_dir == null ||
+        status == TalkStatus.engineReady ||
+        status == TalkStatus.loading ||
+        status == TalkStatus.downloading) {
+      return;
+    }
+    final exists = await modelFile.exists();
+    status = exists ? TalkStatus.modelReady : TalkStatus.noModel;
+    _notify();
+  }
+
   Future<int> _freeSpaceBytes() async {
     final override = _freeSpaceBytesOverride;
     if (override != null) return override();
