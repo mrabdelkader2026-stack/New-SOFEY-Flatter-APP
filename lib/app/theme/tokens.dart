@@ -279,7 +279,10 @@ class SofeyTokens extends ThemeExtension<SofeyTokens> {
 /// choices he made, kept as they were.
 enum SofeyThemeId {
   navyBoard('navy-board'),
-  violetBoard('violet-board'),
+  // The key moved so a phone that stored the old violet default (it was
+  // ours, not his choice) falls back to navy once, then remembers violet
+  // properly if he picks it again.
+  violetBoard('violet-board-2'),
   darkOlive('dark-olive'),
   deepNavy('deep-navy'),
   velvetGlass('velvet-glass'),
