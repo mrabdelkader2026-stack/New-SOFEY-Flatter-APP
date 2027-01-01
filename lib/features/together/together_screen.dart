@@ -234,7 +234,7 @@ class _TogetherScreenState extends State<TogetherScreen> {
               listenable: state,
               builder: (context, _) => _Header(
                 sceneLabel: state.background.label,
-                sceneAsset: state.background.assetPath ?? '',
+                scene: state.background,
                 figureTint: state.background.figureTint,
                 figureOpacity: state.background.figureOpacity,
                 sceneBytes: state.background.bytes,
@@ -514,7 +514,7 @@ class _TogetherScreenState extends State<TogetherScreen> {
 class _Header extends StatelessWidget {
   const _Header({
     required this.sceneLabel,
-    required this.sceneAsset,
+    required this.scene,
     required this.sceneBytes,
     required this.figureTint,
     required this.figureOpacity,
@@ -523,7 +523,7 @@ class _Header extends StatelessWidget {
   });
 
   final String sceneLabel;
-  final String sceneAsset;
+  final SofeyBackground scene;
   final Uint8List sceneBytes;
   final Color figureTint;
   final double figureOpacity;
@@ -547,17 +547,12 @@ class _Header extends StatelessWidget {
                     return Stack(
                       fit: StackFit.expand,
                       children: [
-                        Image.asset(
-                          sceneAsset,
+                        scene.image(
                           key: const Key('together-scene-hero'),
                           fit: BoxFit.cover,
                           alignment: Alignment.center,
-                          gaplessPlayback: true,
-                          errorBuilder: (c, e, st) {
-                            debugPrint('HERO-ERROR $sceneAsset $e');
-                            return const ColoredBox(color: Color(0xFFFF0000));
-                          },
                         ),
+                        if (scene.isAsset)
                         Align(
                           alignment: Alignment.bottomCenter,
                           child: Opacity(
@@ -575,6 +570,7 @@ class _Header extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (scene.isAsset)
                         Positioned(
                           left: 0,
                           right: 0,
