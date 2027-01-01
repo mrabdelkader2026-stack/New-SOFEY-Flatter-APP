@@ -80,12 +80,10 @@ class HerScreen extends StatelessWidget {
                     child: SizedBox(
                       width: 72,
                       height: 72,
-                      child: Image.memory(
-                        state.background.bytes,
+                      child: state.background.image(
                         key: Key('her-background-thumb-${state.background.id}'),
                         fit: BoxFit.cover,
                         cacheWidth: 200,
-                        gaplessPlayback: true,
                       ),
                     ),
                   ),
