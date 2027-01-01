@@ -44,7 +44,11 @@ String buildChatmlPrompt({
     ..write('<|im_start|>user\n')
     ..write(userMessage)
     ..write('<|im_end|>\n')
-    ..write('<|im_start|>assistant\n');
+    ..write('<|im_start|>assistant\n')
+    // Qwen3.5 renders this exact whitespace when thinking is off: an empty
+    // think block the model then closes itself. Without it the model often
+    // opens one and narrates its reasoning into the reply.
+    ..write(' \n\n \n\n');
   return sb.toString();
 }
 
@@ -100,13 +104,77 @@ class StopFilter {
   final StringBuffer _buffer = StringBuffer();
   bool _stopped = false;
 
+  /// Guards the start of a reply: a model that ignores the empty think block
+  /// can still open one, or narrate a "Thinking Process:" list, before it
+  /// answers. Everything before the answer is dropped here.
+  bool _leadOpen = true;
+  int _leadSeen = 0;
+
   bool get isStopped => _stopped;
 
-  /// Returns the text that is safe to show. Empty when everything seen so far
-  /// is still a possible stop prefix.
+  /// Returns true when the buffer is past any leading reasoning, false while
+  /// the start is still ambiguous and must be held back.
+  bool _stripLeading() {
+    final text = _buffer.toString();
+    _leadSeen = text.length;
+    final trimmed = text.trimLeft();
+    if (trimmed.isEmpty) return false;
+
+    const close = '</think>';
+    if (trimmed.startsWith('think')) {
+      final at = text.indexOf(close);
+      if (at < 0) return _leadSeen > 4096 ? _releaseLeading() : false;
+      _buffer
+        ..clear()
+        ..write(text.substring(at + close.length));
+      _leadOpen = false;
+      return true;
+    }
+
+    for (final marker in const ['Thinking Process', 'Thinking:', 'Reasoning:']) {
+      final lower = trimmed.toLowerCase();
+      final m = marker.toLowerCase();
+      if (lower.startsWith(m)) {
+        final start = text.length - trimmed.length;
+        var at = start + m.length;
+        // The preamble usually ends with a blank line followed by a numbered
+        // list, which is more reasoning. Keep dropping past those.
+        while (true) {
+          final blank = text.indexOf('\n\n', at);
+          if (blank < 0) return _leadSeen > 4096 ? _releaseLeading() : false;
+          var next = blank + 2;
+          while (next < text.length && text[next] == '\n') {
+            next++;
+          }
+          if (next >= text.length) return false;
+          final line = text.substring(next).split('\n').first.trimLeft();
+          final isList = RegExp(r'^(\d+[.)]|[-*\u2022])\s').hasMatch(line);
+          if (!isList) {
+            _buffer
+              ..clear()
+              ..write(text.substring(next));
+            _leadOpen = false;
+            return true;
+          }
+          at = next;
+        }
+      }
+      if (m.startsWith(lower)) return false;
+    }
+
+    _leadOpen = false;
+    return true;
+  }
+
+  bool _releaseLeading() {
+    _leadOpen = false;
+    return true;
+  }
+
   String feed(String piece) {
     if (_stopped) return '';
     _buffer.write(piece);
+    if (_leadOpen && !_stripLeading()) return '';
     var text = _buffer.toString();
 
     var cut = -1;
