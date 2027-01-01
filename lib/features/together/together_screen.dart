@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sofey/app/app_state.dart';
 import 'package:sofey/app/portrait.dart';
+import 'package:sofey/app/backgrounds.dart';
 import 'package:sofey/app/theme/look.dart';
 import 'package:sofey/features/settings/data/engine_prefs.dart';
 import 'package:sofey/features/settings/data/online_budget.dart';
@@ -233,6 +234,9 @@ class _TogetherScreenState extends State<TogetherScreen> {
               listenable: state,
               builder: (context, _) => _Header(
                 sceneLabel: state.background.label,
+                sceneAsset: state.background.assetPath ?? '',
+                figureTint: state.background.figureTint,
+                figureOpacity: state.background.figureOpacity,
                 sceneBytes: state.background.bytes,
                 onCall: _openCall,
                 onScene: _openScene,
@@ -510,13 +514,19 @@ class _TogetherScreenState extends State<TogetherScreen> {
 class _Header extends StatelessWidget {
   const _Header({
     required this.sceneLabel,
+    required this.sceneAsset,
     required this.sceneBytes,
+    required this.figureTint,
+    required this.figureOpacity,
     required this.onCall,
     required this.onScene,
   });
 
   final String sceneLabel;
+  final String sceneAsset;
   final Uint8List sceneBytes;
+  final Color figureTint;
+  final double figureOpacity;
   final VoidCallback onCall;
   final VoidCallback onScene;
 
@@ -533,13 +543,59 @@ class _Header extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.memory(
-                    sceneBytes,
-                    key: const Key('together-scene-hero'),
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                    gaplessPlayback: true,
-                  ),
+                  LayoutBuilder(builder: (context, box) {
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          sceneAsset,
+                          key: const Key('together-scene-hero'),
+                          fit: BoxFit.cover,
+                          alignment: Alignment.center,
+                          gaplessPlayback: true,
+                          errorBuilder: (c, e, st) {
+                            debugPrint('HERO-ERROR $sceneAsset $e');
+                            return const ColoredBox(color: Color(0xFFFF0000));
+                          },
+                        ),
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Opacity(
+                            opacity: figureOpacity,
+                            child: ColorFiltered(
+                              colorFilter:
+                                  ColorFilter.mode(figureTint, BlendMode.modulate),
+                              child: Image.asset(
+                                SofeyBackgrounds.figureAsset,
+                                key: const Key('together-scene-figure'),
+                                height: box.maxHeight * 0.74,
+                                fit: BoxFit.contain,
+                                gaplessPlayback: true,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: box.maxHeight * 0.26,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  const Color(0x00000000),
+                                  SofeyLook.bgBottom.withValues(alpha: 0.55),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }),
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
@@ -558,12 +614,7 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            right: 10,
-            top: 10,
-            child: SofeyPortrait(
-                width: 168, height: 232, radius: 24, border: false),
-          ),
+
           Positioned(
             left: 14,
             top: 14,
