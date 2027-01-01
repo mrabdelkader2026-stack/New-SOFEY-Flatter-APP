@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sofey/features/settings/data/engine_prefs.dart';
 import 'package:sofey/features/settings/data/imported_models.dart';
@@ -334,8 +335,26 @@ class TalkController extends ChangeNotifier {
 
   static String _mb(int bytes) => (bytes / (1024 * 1024)).round().toString();
 
+  /// Turns whatever came out of the platform into something a person can read.
+  /// A raw MissingPluginException or a Dart stack string must never reach the
+  /// strip on Together: it tells him nothing and looks broken.
   static String _describe(Object e) {
+    if (e is MissingPluginException) {
+      return 'This build cannot read the phone storage. Try again after the '
+          'next update.';
+    }
+    if (e is FileSystemException) {
+      return 'The models folder is not reachable on this phone.';
+    }
     final text = e.toString();
-    return text.startsWith('Bad state: ') ? text.substring(11) : text;
+    if (text.contains('MissingPluginException')) {
+      return 'This build cannot read the phone storage. Try again after the '
+          'next update.';
+    }
+    if (text.startsWith('Bad state: ')) return text.substring(11);
+    if (text.contains('Exception:')) {
+      return 'The engine could not start. Try again.';
+    }
+    return text;
   }
 }
