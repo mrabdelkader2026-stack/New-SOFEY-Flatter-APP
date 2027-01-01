@@ -9,12 +9,20 @@ import 'package:sofey/features/scene/scene_picker.dart';
 import 'package:sofey/features/settings/settings_screen.dart';
 import 'package:sofey/features/talk/talk_screen.dart';
 import 'package:sofey/features/together/together_screen.dart';
+import 'package:sofey/features/welcome/welcome_screen.dart';
 import 'package:sofey/features/ui/chrome.dart';
 
-GoRouter buildSofeyRouter() {
+/// The app's routes. The app itself opens on `/welcome`, so the welcome
+/// screen comes before the five tabs; the default here is the shell, which
+/// is what a test that is not about the welcome screen wants.
+GoRouter buildSofeyRouter({String initialLocation = '/together'}) {
   return GoRouter(
-    initialLocation: '/together',
+    initialLocation: initialLocation,
     routes: [
+      GoRoute(
+        path: '/welcome',
+        builder: (_, __) => const WelcomeScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => SofeyShellScaffold(shell: shell),
         branches: [
