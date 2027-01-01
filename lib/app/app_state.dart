@@ -76,6 +76,10 @@ class SofeyLocalState extends ChangeNotifier {
   /// Whether Sofey keeps new memories on this phone (Engine → Privacy).
   bool memoriesEnabled = true;
 
+  /// Whether this phone has been past the welcome screen once. The first
+  /// open gets the first-open line; every open after it gets the other one.
+  bool welcomeSeen = false;
+
   /// Flat backdrop, no motion (Engine → Reduced effects).
   bool reducedEffects = false;
 
@@ -106,6 +110,7 @@ class SofeyLocalState extends ChangeNotifier {
           backgroundId =
               SofeyBackgrounds.byId(data['background'] as String?).id;
           memoriesEnabled = data['memoriesEnabled'] as bool? ?? memoriesEnabled;
+          welcomeSeen = data['welcomeSeen'] as bool? ?? welcomeSeen;
           reducedEffects = data['reducedEffects'] as bool? ?? reducedEffects;
           themeId = SofeyThemeId.fromStorage(data['theme']);
           final mem = data['memories'];
@@ -141,6 +146,7 @@ class SofeyLocalState extends ChangeNotifier {
         'ambience': ambience,
         'background': backgroundId,
         'memoriesEnabled': memoriesEnabled,
+        'welcomeSeen': welcomeSeen,
         'reducedEffects': reducedEffects,
         'theme': themeId.storageKey,
         'memories': memories,
@@ -192,6 +198,14 @@ class SofeyLocalState extends ChangeNotifier {
   Future<void> setTheme(SofeyThemeId id) {
     themeId = id;
     sofeyThemeMode.value = ThemeMode.dark;
+    return _save();
+  }
+
+  /// Remembers that the welcome screen has been passed, so the next open
+  /// greets him with the returning line instead of the first-open one.
+  Future<void> markWelcomeSeen() {
+    if (welcomeSeen) return Future<void>.value();
+    welcomeSeen = true;
     return _save();
   }
 
