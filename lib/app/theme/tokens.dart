@@ -275,8 +275,10 @@ class SofeyTokens extends ThemeExtension<SofeyTokens> {
 }
 
 /// The selectable colour themes offered in Background & Ambience.
-/// Dark Olive is the default for fresh installs / no saved choice.
+/// The board look is the default for fresh installs; his four themes are the
+/// choices he made, kept as they were.
 enum SofeyThemeId {
+  violetBoard('violet-board'),
   darkOlive('dark-olive'),
   deepNavy('deep-navy'),
   velvetGlass('velvet-glass'),
@@ -291,7 +293,7 @@ enum SofeyThemeId {
     for (final id in values) {
       if (id.storageKey == value) return id;
     }
-    return SofeyThemeId.darkOlive;
+    return SofeyThemes.defaultId;
   }
 }
 
@@ -311,9 +313,15 @@ class SofeyThemeOption {
 }
 
 abstract final class SofeyThemes {
-  static const SofeyThemeId defaultId = SofeyThemeId.darkOlive;
+  static const SofeyThemeId defaultId = SofeyThemeId.violetBoard;
 
   static const List<SofeyThemeOption> all = [
+    SofeyThemeOption(
+      id: SofeyThemeId.violetBoard,
+      label: 'Board violet',
+      description: 'The Dec 31 board set: navy ground, violet wash, gold',
+      tokens: SofeyTokens.deepNavy,
+    ),
     SofeyThemeOption(
       id: SofeyThemeId.darkOlive,
       label: 'Dark Olive',
