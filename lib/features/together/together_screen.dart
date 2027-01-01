@@ -1,8 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sofey/app/app_state.dart';
 import 'package:sofey/app/portrait.dart';
 import 'package:sofey/app/theme/look.dart';
+import 'package:sofey/features/settings/data/engine_prefs.dart';
+import 'package:sofey/features/settings/data/online_budget.dart';
+import 'package:sofey/features/settings/data/online_client.dart';
+import 'package:sofey/features/settings/data/providers.dart';
 import 'package:sofey/features/talk/talk_controller.dart';
 import 'package:sofey/features/ui/chrome.dart';
 
@@ -24,12 +30,18 @@ class _TogetherScreenState extends State<TogetherScreen> {
       TalkController(confirmMobileData: _confirmMobileData);
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
+  final SofeyOnlineClient _online = SofeyOnlineClient();
+  bool _onlineBusy = false;
+  String? _onlineError;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_onControllerChanged);
     _controller.init();
+    EnginePrefs.instance.load();
+    ProviderStore.instance.load();
+    OnlineBudget.instance.load();
     _input.addListener(_onInputChanged);
     sofeyActiveTabIndex.addListener(_onTabVisibility);
   }
@@ -85,11 +97,76 @@ class _TogetherScreenState extends State<TogetherScreen> {
     return ok ?? false;
   }
 
+  AnswerSource get _answerSource => decideAnswerSource(
+        routing: EnginePrefs.instance.routing,
+        engineReady: _controller.canSend,
+        hasOnlineProvider: ProviderStore.instance.hasConfiguredProvider,
+      );
+
+  bool get _canAnswer =>
+      !_onlineBusy &&
+      _input.text.trim().isNotEmpty &&
+      _answerSource != AnswerSource.none;
+
   Future<void> _send() async {
-    final text = _input.text;
-    if (text.trim().isEmpty || !_controller.canSend) return;
+    final text = _input.text.trim();
+    if (text.isEmpty || _onlineBusy) return;
+    final source = _answerSource;
+    if (source == AnswerSource.none) return;
     _input.clear();
-    await _controller.send(text);
+    if (source == AnswerSource.onDevice) {
+      await _controller.send(text);
+      return;
+    }
+    setState(() {
+      _onlineBusy = true;
+      _onlineError = null;
+      _controller.turns.add(ChatTurn(text: text, fromUser: true));
+    });
+    try {
+      final reply = await _askOnline(text);
+      if (!mounted) return;
+      setState(() => _controller.turns.add(ChatTurn(text: reply, fromUser: false)));
+    } on OnlineFailure catch (e) {
+      if (!mounted) return;
+      setState(() => _onlineError = e.message);
+      // The old app fell back to the next row, and then to the phone.
+      if (_controller.canSend && EnginePrefs.instance.onlineFallback) {
+        await _controller.send(text);
+      }
+    } finally {
+      if (mounted) setState(() => _onlineBusy = false);
+    }
+  }
+
+  /// Tries the configured providers in order, honouring the guard, and only
+  /// gives up when every one of them has failed or is cooling down.
+  Future<String> _askOnline(String text) async {
+    final budget = OnlineBudget.instance;
+    OnlineFailure? last;
+    for (final provider in ProviderStore.instance.configured) {
+      if (!budget.canUse(provider.id)) {
+        last = OnlineFailure('${provider.label} is at its limit today.');
+        continue;
+      }
+      try {
+        final reply = await _online.complete(
+          provider: provider,
+          system: TalkController.systemPrompt,
+          userMessage: text,
+        );
+        await budget.recordUse(provider.id);
+        return reply;
+      } on OnlineFailure catch (e) {
+        last = e;
+        if (e.rateLimited) {
+          await budget.recordRateLimit(provider.id, retryAfter: e.retryAfter);
+        }
+        if (e.authFailed) break;
+      }
+    }
+    throw last ??
+        const OnlineFailure('No provider with a key is available right now.');
   }
 
   void _useChip(String text) {
@@ -156,6 +233,7 @@ class _TogetherScreenState extends State<TogetherScreen> {
               listenable: state,
               builder: (context, _) => _Header(
                 sceneLabel: state.background.label,
+                sceneBytes: state.background.bytes,
                 onCall: _openCall,
                 onScene: _openScene,
               ),
@@ -224,6 +302,40 @@ class _TogetherScreenState extends State<TogetherScreen> {
   }
 
   Widget _engineStrip() {
+    final source = _answerSource;
+    if (source == AnswerSource.online) {
+      final provider = ProviderStore.instance.firstConfigured;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+        child: SofeyCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          color: SofeyLook.cardDeep,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _onlineError ??
+                      'Cloud · ${provider?.label ?? 'no provider'} '
+                          '· ${OnlineBudget.instance.usedToday(provider?.id ?? '')} today',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SofeyLook.caption.copyWith(
+                      color: _onlineError == null
+                          ? SofeyLook.faint
+                          : SofeyLook.danger),
+                ),
+              ),
+              if (_onlineBusy)
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     final t = _controller;
     final tier = t.tier;
     final sizeMb = (tier.bytes / (1024 * 1024)).round();
@@ -318,7 +430,8 @@ class _TogetherScreenState extends State<TogetherScreen> {
   }
 
   Widget _composer() {
-    final canSend = _controller.canSend && _input.text.trim().isNotEmpty;
+    final canSend = _canAnswer;
+    final source = _answerSource;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
       decoration: BoxDecoration(
@@ -332,7 +445,7 @@ class _TogetherScreenState extends State<TogetherScreen> {
             child: TextField(
               key: const Key('together-composer'),
               controller: _input,
-              enabled: _controller.canSend,
+              enabled: source != AnswerSource.none && !_onlineBusy,
               minLines: 1,
               maxLines: 4,
               textInputAction: TextInputAction.send,
@@ -342,9 +455,9 @@ class _TogetherScreenState extends State<TogetherScreen> {
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
-                hintText: _controller.canSend
-                    ? 'Message Sofey'
-                    : 'Load the model to start',
+                hintText: source == AnswerSource.none
+                    ? 'Load the model to start'
+                    : (_onlineBusy ? 'Sofey is answering…' : 'Message Sofey'),
                 hintStyle: SofeyLook.caption.copyWith(color: SofeyLook.faint),
               ),
             ),
@@ -352,7 +465,7 @@ class _TogetherScreenState extends State<TogetherScreen> {
           IconButton(
             tooltip: 'Voice note',
             onPressed: _explainVoice,
-            icon: const Icon(Icons.mic_none, color: SofeyLook.muted),
+            icon: Icon(Icons.mic_none, color: SofeyLook.muted),
           ),
           if (_controller.isStreaming)
             InkWell(
@@ -362,11 +475,11 @@ class _TogetherScreenState extends State<TogetherScreen> {
               child: Container(
                 width: 42,
                 height: 42,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: SofeyLook.cardAlt,
                 ),
-                child: const Icon(Icons.stop, color: SofeyLook.text, size: 20),
+                child: Icon(Icons.stop, color: SofeyLook.text, size: 20),
               ),
             )
           else
@@ -379,11 +492,11 @@ class _TogetherScreenState extends State<TogetherScreen> {
                 child: Container(
                   width: 42,
                   height: 42,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: SofeyLook.pill,
                   ),
-                  child: const Icon(Icons.send_rounded,
+                  child: Icon(Icons.send_rounded,
                       color: SofeyLook.bgBottom, size: 19),
                 ),
               ),
@@ -397,39 +510,73 @@ class _TogetherScreenState extends State<TogetherScreen> {
 class _Header extends StatelessWidget {
   const _Header({
     required this.sceneLabel,
+    required this.sceneBytes,
     required this.onCall,
     required this.onScene,
   });
 
   final String sceneLabel;
+  final Uint8List sceneBytes;
   final VoidCallback onCall;
   final VoidCallback onScene;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 238,
+      height: 300,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(
-            right: 0,
-            top: 0,
-            child: SofeyPortrait(width: 190, height: 226, radius: 26),
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(26),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.memory(
+                    sceneBytes,
+                    key: const Key('together-scene-hero'),
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    gaplessPlayback: true,
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          SofeyLook.bgBottom.withValues(alpha: 0.10),
+                          SofeyLook.bgBottom.withValues(alpha: 0.35),
+                          SofeyLook.bgBottom.withValues(alpha: 0.94),
+                        ],
+                        stops: const [0.0, 0.45, 1.0],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           Positioned(
-            left: 0,
-            top: 2,
+            right: 10,
+            top: 10,
+            child: SofeyPortrait(
+                width: 168, height: 232, radius: 24, border: false),
+          ),
+          Positioned(
+            left: 14,
+            top: 14,
             child: const SofeyStatusPill(label: 'On this phone'),
           ),
           Positioned(
-            right: 6,
-            top: 8,
+            right: 16,
+            top: 16,
             child: SofeyPill(label: 'Call', dense: true, onTap: onCall),
           ),
           Positioned(
-            left: 0,
-            bottom: 46,
+            left: 16,
+            bottom: 58,
             child: SizedBox(
               width: 170,
               child: Column(
@@ -443,8 +590,8 @@ class _Header extends StatelessWidget {
             ),
           ),
           Positioned(
-            right: 0,
-            bottom: 0,
+            right: 12,
+            bottom: 12,
             child: InkWell(
               key: const Key('together-scene-pill'),
               onTap: onScene,
@@ -461,9 +608,9 @@ class _Header extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('Scene · $sceneLabel',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13.5, color: SofeyLook.text)),
-                    const Icon(Icons.chevron_right,
+                    Icon(Icons.chevron_right,
                         size: 18, color: SofeyLook.muted),
                   ],
                 ),
