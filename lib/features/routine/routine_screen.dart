@@ -80,7 +80,7 @@ class RoutineScreen extends StatelessWidget {
                   subtitle: '25 min · no schedule',
                   onStart: () => _explain(context, 'Focus flow'),
                 ),
-                const Divider(height: 1, color: SofeyLook.border),
+                Divider(height: 1, color: SofeyLook.border),
                 _AnytimeRow(
                   title: 'Quiet reset',
                   subtitle: '4 min · breathing · no reminders',
@@ -256,7 +256,7 @@ class _ScheduledCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          const Divider(height: 1, color: SofeyLook.border),
+          Divider(height: 1, color: SofeyLook.border),
           const SizedBox(height: 10),
           Row(
             children: [
