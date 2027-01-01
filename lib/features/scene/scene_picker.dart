@@ -60,7 +60,7 @@ class _ScenePickerScreenState extends State<ScenePickerScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: SofeyLook.border),
                       ),
-                      child: const Icon(Icons.chevron_left,
+                      child: Icon(Icons.chevron_left,
                           color: SofeyLook.text),
                     ),
                   ),
@@ -155,7 +155,7 @@ class _ScenePickerScreenState extends State<ScenePickerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Previewing', style: SofeyLook.goldLabel),
+                Text('Previewing', style: SofeyLook.goldLabel),
                 const SizedBox(height: 4),
                 Text(selected.label, style: SofeyLook.h2),
                 const SizedBox(height: 2),
@@ -207,7 +207,7 @@ class _ScenePickerScreenState extends State<ScenePickerScreen> {
                       color: SofeyLook.bgBottom.withValues(alpha: 0.75),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Text('CURRENT',
+                    child: Text('CURRENT',
                         style: TextStyle(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w800,
@@ -222,11 +222,11 @@ class _ScenePickerScreenState extends State<ScenePickerScreen> {
                   child: Container(
                     width: 22,
                     height: 22,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: SofeyLook.peach,
                     ),
-                    child: const Icon(Icons.check,
+                    child: Icon(Icons.check,
                         size: 14, color: SofeyLook.bgBottom),
                   ),
                 ),
@@ -240,7 +240,7 @@ class _ScenePickerScreenState extends State<ScenePickerScreen> {
                     Text(bg.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: SofeyLook.text)),
