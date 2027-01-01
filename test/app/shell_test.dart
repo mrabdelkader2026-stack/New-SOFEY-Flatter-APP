@@ -39,8 +39,10 @@ void main() {
     }
     expect(find.text('Routines'), findsNothing);
 
-    // Together is home: her portrait, the composer, the scene pill.
-    expect(find.byKey(const Key('sofey-portrait')), findsWidgets);
+    // Together is home: the scene plate with the full figure on it, the
+    // composer, the scene pill.
+    expect(find.byKey(const Key('together-scene-figure')), findsOneWidget);
+    expect(find.byKey(const Key('together-scene-hero')), findsOneWidget);
     expect(find.byKey(const Key('together-composer')), findsOneWidget);
     expect(find.byKey(const Key('together-scene-pill')), findsOneWidget);
     expect(find.text('Sofey'), findsWidgets);
