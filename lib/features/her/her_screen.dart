@@ -30,7 +30,7 @@ class HerScreen extends StatelessWidget {
               for (final trait in const ['Calm', 'Playful', 'Deep talk']) ...[
                 Text(trait, style: SofeyLook.caption),
                 if (trait != 'Deep talk')
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8),
                     child: Text('·', style: TextStyle(color: SofeyLook.faint)),
                   ),
@@ -49,7 +49,7 @@ class HerScreen extends StatelessWidget {
                   subtitle: 'Gentle and honest · 4 traits',
                   onTap: () => _openPersonality(context),
                 ),
-                const Divider(height: 1, color: SofeyLook.border),
+                Divider(height: 1, color: SofeyLook.border),
                 _row(
                   context,
                   key: const Key('her-voice-row'),
@@ -58,7 +58,7 @@ class HerScreen extends StatelessWidget {
                   trailing: _playBadge(),
                   onTap: () => _explainVoice(context),
                 ),
-                const Divider(height: 1, color: SofeyLook.border),
+                Divider(height: 1, color: SofeyLook.border),
                 _row(
                   context,
                   key: const Key('her-memories-row'),
@@ -69,7 +69,7 @@ class HerScreen extends StatelessWidget {
                           '${state.memories.length == 1 ? 'thing' : 'things'} she keeps',
                   onTap: () => _openMemories(context),
                 ),
-                const Divider(height: 1, color: SofeyLook.border),
+                Divider(height: 1, color: SofeyLook.border),
                 _row(
                   context,
                   key: const Key('her-background-row'),
@@ -103,11 +103,11 @@ class HerScreen extends StatelessWidget {
     return Container(
       width: 40,
       height: 40,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: SofeyLook.pill,
       ),
-      child: const Icon(Icons.play_arrow_rounded,
+      child: Icon(Icons.play_arrow_rounded,
           color: SofeyLook.bgBottom, size: 22),
     );
   }
@@ -138,7 +138,7 @@ class HerScreen extends StatelessWidget {
               ),
             ),
             if (trailing != null) ...[trailing, const SizedBox(width: 10)],
-            const Icon(Icons.chevron_right, color: SofeyLook.muted),
+            Icon(Icons.chevron_right, color: SofeyLook.muted),
           ],
         ),
       ),
@@ -289,7 +289,7 @@ class HerScreen extends StatelessWidget {
                                   style: SofeyLook.body),
                               trailing: IconButton(
                                 tooltip: 'Delete memory',
-                                icon: const Icon(Icons.delete_outline,
+                                icon: Icon(Icons.delete_outline,
                                     color: SofeyLook.danger),
                                 onPressed: () => state.deleteMemoryAt(i),
                               ),
@@ -314,7 +314,7 @@ class HerScreen extends StatelessWidget {
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(15),
                               borderSide:
-                                  const BorderSide(color: SofeyLook.border),
+                                  BorderSide(color: SofeyLook.border),
                             ),
                           ),
                         ),
@@ -330,11 +330,11 @@ class HerScreen extends StatelessWidget {
                         child: Container(
                           width: 44,
                           height: 44,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: SofeyLook.pill,
                           ),
-                          child: const Icon(Icons.add,
+                          child: Icon(Icons.add,
                               color: SofeyLook.bgBottom),
                         ),
                       ),
