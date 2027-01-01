@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sofey/app/app_state.dart';
 import 'package:sofey/app/theme/look.dart';
@@ -235,9 +236,28 @@ class _EngineScreenState extends State<EngineScreen> {
       builder: (context, _) => SofeyScreen(
         children: [
           const SizedBox(height: 4),
-          Text('Engine', style: SofeyLook.display),
-          const SizedBox(height: 4),
-          Text('How Sofey thinks, and where', style: SofeyLook.caption),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Engine', style: SofeyLook.display),
+                    const SizedBox(height: 4),
+                    Text('How Sofey thinks, and where',
+                        style: SofeyLook.caption),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: const Key('engine-settings-button'),
+                tooltip: 'Settings',
+                onPressed: () => context.go('/engine/settings'),
+                icon: Icon(Icons.settings_outlined, color: SofeyLook.muted),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           const Align(
             alignment: AlignmentDirectional.centerStart,
@@ -298,7 +318,7 @@ class _EngineScreenState extends State<EngineScreen> {
                     }
                   },
                 ),
-                const Divider(height: 1, color: SofeyLook.border),
+                Divider(height: 1, color: SofeyLook.border),
                 _switchRow(
                   key: const Key('engine-effects-switch'),
                   title: 'Reduced effects',
@@ -314,7 +334,7 @@ class _EngineScreenState extends State<EngineScreen> {
             child: TextButton(
               key: const Key('engine-delete-data'),
               onPressed: _deleteLocalData,
-              child: const Text('Delete my data',
+              child: Text('Delete my data',
                   style: TextStyle(color: SofeyLook.danger)),
             ),
           ),
@@ -393,18 +413,18 @@ class _EngineScreenState extends State<EngineScreen> {
                     Text(_size(tier), style: SofeyLook.caption),
                     const SizedBox(width: 8),
                     if (installed)
-                      const Icon(Icons.check_circle,
+                      Icon(Icons.check_circle,
                           size: 18, color: SofeyLook.gold)
                     else if (downloading)
                       IconButton(
                         key: Key('engine-tier-${tier.id}-pause'),
                         tooltip: 'Pause download',
-                        icon: const Icon(Icons.pause_circle_outline,
+                        icon: Icon(Icons.pause_circle_outline,
                             size: 22, color: SofeyLook.gold),
                         onPressed: () => _manager?.pause(),
                       )
                     else
-                      const Icon(Icons.download_outlined,
+                      Icon(Icons.download_outlined,
                           size: 18, color: SofeyLook.gold),
                   ],
                 ),
