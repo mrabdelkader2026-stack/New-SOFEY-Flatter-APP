@@ -94,7 +94,7 @@ class _TalkScreenState extends State<TalkScreen> {
                   ),
                   child: Text(
                     _state == CallState.ended ? '4:12' : '03:58',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: SofeyLook.text,
@@ -108,7 +108,7 @@ class _TalkScreenState extends State<TalkScreen> {
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
             child: Row(
               children: [
-                const Icon(Icons.info_outline, size: 14, color: SofeyLook.faint),
+                Icon(Icons.info_outline, size: 14, color: SofeyLook.faint),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -211,7 +211,7 @@ class _TalkScreenState extends State<TalkScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(color: SofeyLook.borderGold),
                         ),
-                        child: const Icon(Icons.mic_none,
+                        child: Icon(Icons.mic_none,
                             color: SofeyLook.gold, size: 28),
                       ),
                       const SizedBox(height: 18),
@@ -278,7 +278,7 @@ class _TalkScreenState extends State<TalkScreen> {
                           connecting
                               ? 'One moment — opening a line to Sofey.'
                               : '“You don’t have to fix it tonight. Sit with me a minute.”',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 19,
                             height: 1.35,
                             fontWeight: FontWeight.w500,
@@ -436,7 +436,7 @@ class _TalkScreenState extends State<TalkScreen> {
             const SizedBox(height: 8),
             Text(title,
                 maxLines: 1,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: SofeyLook.text)),
@@ -471,7 +471,7 @@ class _WaveformPainter extends CustomPainter {
     final paint = Paint()
       ..strokeCap = StrokeCap.round
       ..strokeWidth = barWidth
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [SofeyLook.peach, SofeyLook.sky],
