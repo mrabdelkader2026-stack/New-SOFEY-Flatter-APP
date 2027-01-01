@@ -146,8 +146,7 @@ class _ScenePickerScreenState extends State<ScenePickerScreen> {
             child: SizedBox(
               width: 108,
               height: 62,
-              child: Image.memory(selected.bytes,
-                  fit: BoxFit.cover, cacheWidth: 240),
+              child: selected.image(fit: BoxFit.cover, cacheWidth: 240),
             ),
           ),
           const SizedBox(width: 12),
@@ -189,10 +188,7 @@ class _ScenePickerScreenState extends State<ScenePickerScreen> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.memory(bg.bytes,
-                  fit: BoxFit.cover,
-                  cacheWidth: 400,
-                  gaplessPlayback: true),
+              bg.image(fit: BoxFit.cover, cacheWidth: 400),
               const DecoratedBox(
                 decoration: BoxDecoration(gradient: SofeyLook.tileFade),
               ),
@@ -269,8 +265,7 @@ class _ScenePickerScreenState extends State<ScenePickerScreen> {
                 child: SizedBox(
                   width: 108,
                   height: 62,
-                  child: Image.memory(current.bytes,
-                      fit: BoxFit.cover, cacheWidth: 240),
+                  child: current.image(fit: BoxFit.cover, cacheWidth: 240),
                 ),
               ),
               const SizedBox(height: 16),
