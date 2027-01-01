@@ -45,7 +45,9 @@ class SofeyApp extends StatefulWidget {
 }
 
 class _SofeyAppState extends State<SofeyApp> {
-  late final _router = buildSofeyRouter();
+  // A launch opens on the welcome screen, then Start talking leads into
+  // Talk. The five tabs are unchanged behind it.
+  late final _router = buildSofeyRouter(initialLocation: '/welcome');
 
   @override
   void dispose() {
