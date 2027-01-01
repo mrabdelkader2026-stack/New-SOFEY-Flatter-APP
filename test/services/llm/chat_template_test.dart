@@ -14,7 +14,7 @@ void main() {
       expect(prompt, contains('إنتي صوفي، بتتكلمي مصري طبيعي.'));
       expect(prompt, contains('- بيشرب قهوة سادة الصبح'));
       expect(prompt, contains('<|im_end|>\n<|im_start|>user\nإزيك يا صوفي<|im_end|>'));
-      expect(prompt, endsWith('<|im_start|>assistant\n'));
+      expect(prompt, endsWith('<|im_start|>assistant\n \n\n \n\n'));
     });
 
     test('omits the memory block when there is nothing to recall', () {
@@ -98,6 +98,40 @@ void main() {
     test('leaves short replies alone', () {
       expect(trimToSentenceEnd('أهلاً بيك'), 'أهلاً بيك');
       expect(trimToSentenceEnd('تمام.'), 'تمام.');
+    });
+  });
+
+  group('thinking guard', () {
+    test('the prompt asks for an empty think block', () {
+      final prompt = chatmlTemplate.render(
+        system: 'sys',
+        memories: const [],
+        userMessage: 'hi',
+      );
+      expect(prompt.endsWith('<|im_start|>assistant\n \n\n \n\n'), isTrue);
+    });
+
+    test('drops a think block the model opens anyway', () {
+      final f = StopFilter(chatmlTemplate.stopStrings);
+      expect(f.feed('\n\n'), '');
+      expect(f.feed(' thinking about it'), '');
+      expect(f.feed(' harder</think>'), '');
+      expect(f.feed('أنا تمام'), 'أنا تمام');
+    });
+
+    test('drops a Thinking Process preamble without markers', () {
+      final f = StopFilter(chatmlTemplate.stopStrings);
+      expect(f.feed('\n'), '');
+      expect(f.feed('Thinking'), '');
+      expect(f.feed(' Process:'), '');
+      expect(f.feed('\n\n1. check\n\n'), '');
+      expect(f.feed('أهلاً بيك'), 'أهلاً بيك');
+    });
+
+    test('leaves an ordinary reply untouched', () {
+      final f = StopFilter(chatmlTemplate.stopStrings);
+      expect(f.feed('أنا'), 'أنا');
+      expect(f.feed(' تمام'), ' تمام');
     });
   });
 }
