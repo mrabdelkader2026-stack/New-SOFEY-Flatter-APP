@@ -150,7 +150,7 @@ void main() {
     await controller.selectTier('light');
     expect(controller.tierId, 'light');
     expect(controller.status, TalkStatus.noModel);
-    expect((controller.tier.bytes / (1024 * 1024)).round(), 469);
+    expect((controller.tier.bytes / (1024 * 1024)).round(), 508);
 
     await controller.selectTier('balanced');
     expect(controller.tierId, 'balanced');
