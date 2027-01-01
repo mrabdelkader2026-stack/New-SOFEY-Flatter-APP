@@ -170,10 +170,17 @@ class _TogetherScreenState extends State<TogetherScreen> {
         const OnlineFailure('No provider with a key is available right now.');
   }
 
+  /// The quick chips are one tap: they put the prompt in the box and send it
+  /// straight away, because the whole point of them is not having to type at
+  /// bedtime. When she cannot answer yet (no model loaded, no key, or a reply
+  /// already in flight) the prompt stays in the box, so the tap is never a
+  /// silent nothing.
   void _useChip(String text) {
     _input.text = text;
     _input.selection =
         TextSelection.collapsed(offset: _input.text.length);
+    if (_answerSource == AnswerSource.none || _onlineBusy) return;
+    _send();
   }
 
   void _openScene() {
@@ -252,12 +259,29 @@ class _TogetherScreenState extends State<TogetherScreen> {
               runSpacing: 8,
               children: [
                 SofeyChip(
+                  key: const Key('chip-reflect'),
                   label: 'Reflect on today',
                   onTap: () => _useChip('Help me reflect on today'),
                 ),
                 SofeyChip(
+                  key: const Key('chip-check-in'),
                   label: 'Check in on me',
                   onTap: () => _useChip('Check in on me'),
+                ),
+                SofeyChip(
+                  key: const Key('chip-bedtime-story'),
+                  label: 'Bedtime story',
+                  onTap: () => _useChip('Tell me a bedtime story.'),
+                ),
+                SofeyChip(
+                  key: const Key('chip-joke'),
+                  label: 'A joke',
+                  onTap: () => _useChip('Tell me a joke.'),
+                ),
+                SofeyChip(
+                  key: const Key('chip-note'),
+                  label: 'A note for you',
+                  onTap: () => _useChip('Leave me a short note for later.'),
                 ),
               ],
             ),
