@@ -13,7 +13,7 @@ permissions:
 env:
   LLAMA_CPP_TAG: v1.2.0
   TINY_MODEL_URL: https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories15M-q4_0.gguf
-  CHAT_MODEL_URL: https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf
+  CHAT_MODEL_URL: https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf
 
 jobs:
   # Proves the native engine + Dart FFI + chat template really generate text,
@@ -46,7 +46,7 @@ jobs:
         run: |
           set -e
           curl -sSL -o /tmp/stories15M-q4_0.gguf "$TINY_MODEL_URL"
-          curl -sSL -o /tmp/qwen2.5-1.5b-instruct-q4_k_m.gguf "$CHAT_MODEL_URL"
+          curl -sSL -o /tmp/Qwen3.5-0.8B-Q4_K_M.gguf "$CHAT_MODEL_URL"
           ls -la /tmp/*.gguf
 
       - name: Smoke test engine (tiny model, raw completion)
@@ -54,10 +54,10 @@ jobs:
           SOFEY_ENGINE_LIB: ${{ github.workspace }}/build-linux/libsofeyllama.so
         run: dart tool/engine_smoke.dart /tmp/stories15M-q4_0.gguf
 
-      - name: Smoke test shipped model (Qwen2.5 1.5B, ChatML, Arabic prompt)
+      - name: Smoke test shipped model (Qwen3.5 0.8B, ChatML, Arabic prompt)
         env:
           SOFEY_ENGINE_LIB: ${{ github.workspace }}/build-linux/libsofeyllama.so
-          SOFEY_CHAT_MODEL: /tmp/qwen2.5-1.5b-instruct-q4_k_m.gguf
+          SOFEY_CHAT_MODEL: /tmp/Qwen3.5-0.8B-Q4_K_M.gguf
         run: dart tool/engine_smoke.dart /tmp/stories15M-q4_0.gguf
 
   debug-apk:
@@ -163,7 +163,7 @@ jobs:
         run: |
           set -e
           cp build/app/outputs/flutter-apk/app-debug.apk sofey-debug-arm64.apk
-          NOTES="Debug arm64 build from run ${{ github.run_number }} (commit ${{ github.sha }}). On-device llama.cpp $LLAMA_CPP_TAG. Talk tab: download a Qwen2.5 GGUF, load it, stream a reply, cancel it."
+          NOTES="Debug arm64 build from run ${{ github.run_number }} (commit ${{ github.sha }}). On-device llama.cpp $LLAMA_CPP_TAG. Engine: Light Qwen3.5 0.8B, Balanced 2B, Smart 4B. Talk: download a tier, load it, stream a reply."
           if gh release view debug-latest >/dev/null 2>&1; then
             gh release upload debug-latest sofey-debug-arm64.apk --clobber
             gh release edit debug-latest --notes "$NOTES"
