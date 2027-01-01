@@ -258,7 +258,7 @@ class SofeyBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: SofeyLook.backdrop),
+      decoration: BoxDecoration(gradient: SofeyLook.backdrop),
       child: child,
     );
   }
@@ -354,7 +354,7 @@ class SofeyPill extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(
               horizontal: dense ? 16 : 22, vertical: dense ? 9 : 14),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: SofeyLook.pill,
             borderRadius: BorderRadius.all(Radius.circular(24)),
           ),
@@ -395,14 +395,14 @@ class SofeyOutlineButton extends StatelessWidget {
     this.onTap,
     this.icon,
     this.dense = false,
-    this.color = SofeyLook.muted,
+    this.color,
   });
 
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
   final bool dense;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -421,7 +421,7 @@ class SofeyOutlineButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 16, color: color),
+              Icon(icon, size: 16, color: color ?? SofeyLook.muted),
               const SizedBox(width: 6),
             ],
             Flexible(
@@ -498,11 +498,11 @@ class SofeyStatusPill extends StatelessWidget {
   const SofeyStatusPill({
     super.key,
     required this.label,
-    this.dotColor = SofeyLook.sky,
+    this.dotColor,
   });
 
   final String label;
-  final Color dotColor;
+  final Color? dotColor;
 
   @override
   Widget build(BuildContext context) {
@@ -519,11 +519,12 @@ class SofeyStatusPill extends StatelessWidget {
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: dotColor ?? SofeyLook.sky, shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
           Text(label,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: SofeyLook.text)),
@@ -561,7 +562,7 @@ class SofeyPendingPortrait extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 8.5,
                     height: 1,
                     fontWeight: FontWeight.w700,
@@ -670,7 +671,7 @@ class SofeyChip extends StatelessWidget {
           border: Border.all(color: SofeyLook.border),
         ),
         child: Text(label,
-            style: const TextStyle(fontSize: 13.5, color: SofeyLook.text)),
+            style: TextStyle(fontSize: 13.5, color: SofeyLook.text)),
       ),
     );
   }
