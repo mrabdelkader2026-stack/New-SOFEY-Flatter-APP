@@ -12,6 +12,7 @@ class ModelTier {
     required this.sha256Hex,
     this.label = '',
     this.templateId = 'chatml',
+    this.localPath,
   });
 
   final String id;
@@ -26,6 +27,12 @@ class ModelTier {
 
   /// Chat format for the GGUF family, see `services/llm/chat_template.dart`.
   final String templateId;
+
+  /// Set only for a model he imported from the phone: the file is already on
+  /// disk, so there is nothing to download and no published checksum to match.
+  final String? localPath;
+
+  bool get isImported => localPath != null;
 }
 
 class DownloadCancelled implements Exception {}
@@ -101,6 +108,10 @@ class ModelManager {
     final tier = tierCatalog[tierId];
     if (tier == null) {
       throw ArgumentError.value(tierId, 'tierId', 'Unknown model tier');
+    }
+    if (tier.isImported || tier.url.isEmpty) {
+      throw ArgumentError.value(
+          tierId, 'tierId', 'This model is already on the phone');
     }
 
     if (!onWifi && tier.bytes > 300 * 1024 * 1024) {
