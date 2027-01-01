@@ -6,6 +6,7 @@ import 'package:sofey/features/engine/engine_screen.dart';
 import 'package:sofey/features/her/her_screen.dart';
 import 'package:sofey/features/routine/routine_screen.dart';
 import 'package:sofey/features/scene/scene_picker.dart';
+import 'package:sofey/features/settings/settings_screen.dart';
 import 'package:sofey/features/talk/talk_screen.dart';
 import 'package:sofey/features/together/together_screen.dart';
 import 'package:sofey/features/ui/chrome.dart';
@@ -60,6 +61,12 @@ GoRouter buildSofeyRouter() {
               GoRoute(
                 path: '/engine',
                 builder: (_, __) => const EngineScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'settings',
+                    builder: (_, __) => const SettingsScreen(),
+                  ),
+                ],
               ),
             ],
           ),
