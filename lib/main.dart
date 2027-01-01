@@ -2,11 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sofey/app/app_state.dart';
 import 'package:sofey/app/router.dart';
+import 'package:sofey/app/theme/look.dart';
+import 'package:sofey/features/settings/data/engine_prefs.dart';
+import 'package:sofey/features/settings/data/imported_models.dart';
+import 'package:sofey/features/settings/data/online_budget.dart';
+import 'package:sofey/features/settings/data/providers.dart';
 import 'package:sofey/app/theme/tokens.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SofeyLocalState.instance.load();
+  EnginePrefs.instance.load();
+  ProviderStore.instance.load();
+  OnlineBudget.instance.load();
+  ImportedModelStore.instance.load();
   runApp(const ProviderScope(child: SofeyApp()));
 }
 
@@ -51,15 +60,19 @@ class _SofeyAppState extends State<SofeyApp> {
     // runtime with no restart.
     return ListenableBuilder(
       listenable: Listenable.merge([sofeyThemeMode, SofeyLocalState.instance]),
-      builder: (context, _) => MaterialApp.router(
+      builder: (context, _) {
+        // The theme picker in Settings swaps the palette every screen reads.
+        SofeyLook.applyTheme(SofeyLocalState.instance.themeId);
+        return MaterialApp.router(
         title: 'Sofey',
         debugShowCheckedModeBanner: false,
         themeMode: sofeyThemeMode.value,
         darkTheme:
             _sofeyTheme(SofeyLocalState.instance.theme.tokens, Brightness.dark),
         theme: _sofeyTheme(SofeyTokens.light, Brightness.light),
-        routerConfig: _router,
-      ),
+          routerConfig: _router,
+        );
+      },
     );
   }
 }
