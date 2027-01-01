@@ -21,12 +21,18 @@ Widget _app() {
 }
 
 void main() {
-  test('eight embedded scenes, Rome Balcony default, real WebP bytes', () {
-    expect(SofeyBackgrounds.all.length, 8);
-    expect(SofeyBackgrounds.defaultId, 'rome-balcony');
-    expect(SofeyBackgrounds.byId(null).label, 'Rome Balcony');
-    expect(SofeyBackgrounds.byId('nope').id, 'rome-balcony');
+  test('four art plates first, eight embedded scenes behind them', () {
+    expect(SofeyBackgrounds.all.length, 12);
+    expect(SofeyBackgrounds.defaultId, 'cafe');
+    expect(SofeyBackgrounds.byId(null).label, 'Café');
+    expect(SofeyBackgrounds.byId('nope').id, 'cafe');
+    expect(SofeyBackgrounds.all.take(4).map((b) => b.id),
+        ['cafe', 'sunset-coast', 'rainy-loft', 'pine-cabin']);
     for (final bg in SofeyBackgrounds.all) {
+      if (bg.isAsset) {
+        expect(bg.assetPath, endsWith('.jpg'), reason: bg.id);
+        continue;
+      }
       final bytes = bg.bytes;
       expect(bytes.length, greaterThan(10000), reason: bg.id);
       expect(String.fromCharCodes(bytes.sublist(0, 4)), 'RIFF', reason: bg.id);
@@ -39,7 +45,7 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/state.json');
     final state = SofeyLocalState.forTest(file);
-    expect(state.backgroundId, 'rome-balcony');
+    expect(state.backgroundId, 'cafe');
     expect(state.themeId, SofeyThemes.defaultId);
     await state.setBackground('night-city');
     final reloaded = SofeyLocalState.forTest(file);
