@@ -12,6 +12,7 @@ class ModelTier {
     required this.sha256Hex,
     this.label = '',
     this.templateId = 'chatml',
+    this.localPath,
   });
 
   final String id;
@@ -21,11 +22,17 @@ class ModelTier {
   final String url;
   final String sha256Hex;
 
-  /// Shown in the Engine/Talk UI, e.g. "Balanced · Qwen2.5 1.5B".
+  /// Shown in the Engine/Talk UI, e.g. "Balanced · Qwen3.5 2B".
   final String label;
 
   /// Chat format for the GGUF family, see `services/llm/chat_template.dart`.
   final String templateId;
+
+  /// Set only for a model he imported from the phone: the file is already on
+  /// disk, so there is nothing to download and no published checksum to match.
+  final String? localPath;
+
+  bool get isImported => localPath != null;
 }
 
 class DownloadCancelled implements Exception {}
@@ -58,39 +65,39 @@ class ModelManager {
 
   CancelToken? _cancelToken;
 
-  /// Real GGUF files, Apache-2.0 licensed (Qwen2.5 instruct, ChatML format).
+  /// Real GGUF files, Apache-2.0 licensed (Qwen3.5 instruct, ChatML format).
   /// Sizes and SHA-256 come from the Hugging Face file metadata, so a truncated
   /// download is caught before the engine ever opens the file.
   static const Map<String, ModelTier> tiers = {
     'light': ModelTier(
       id: 'light',
-      label: 'Light · Qwen2.5 0.5B',
-      bytes: 491400032,
+      label: 'Light · Qwen3.5 0.8B',
+      bytes: 532517120,
       quant: 'Q4_K_M',
       ctx: 2048,
       url:
-          'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf',
-      sha256Hex: '74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db',
+          'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf',
+      sha256Hex: 'bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517',
     ),
     'balanced': ModelTier(
       id: 'balanced',
-      label: 'Balanced · Qwen2.5 1.5B',
-      bytes: 1117320736,
+      label: 'Balanced · Qwen3.5 2B',
+      bytes: 1280835840,
       quant: 'Q4_K_M',
       ctx: 4096,
       url:
-          'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',
-      sha256Hex: '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',
+          'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf',
+      sha256Hex: 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223',
     ),
     'smart': ModelTier(
       id: 'smart',
-      label: 'Smart · Qwen2.5 3B',
-      bytes: 2104932768,
+      label: 'Smart · Qwen3.5 4B',
+      bytes: 2740937888,
       quant: 'Q4_K_M',
       ctx: 4096,
       url:
-          'https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf',
-      sha256Hex: '626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d',
+          'https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf',
+      sha256Hex: '00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4',
     ),
   };
 
@@ -101,6 +108,10 @@ class ModelManager {
     final tier = tierCatalog[tierId];
     if (tier == null) {
       throw ArgumentError.value(tierId, 'tierId', 'Unknown model tier');
+    }
+    if (tier.isImported || tier.url.isEmpty) {
+      throw ArgumentError.value(
+          tierId, 'tierId', 'This model is already on the phone');
     }
 
     if (!onWifi && tier.bytes > 300 * 1024 * 1024) {
