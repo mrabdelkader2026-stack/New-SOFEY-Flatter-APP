@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sofey/features/settings/data/engine_prefs.dart';
+import 'package:sofey/features/settings/data/imported_models.dart';
 import 'package:sofey/features/settings/data/model_manager.dart';
 import 'package:sofey/services/llm/engine_binding.dart';
 import 'package:sofey/services/llm/llm_service.dart';
@@ -94,12 +96,13 @@ class TalkController extends ChangeNotifier {
   String get tierId => _tierId;
 
   ModelTier get tier =>
-      ModelManager.tiers[_tierId] ?? ModelManager.tiers['balanced']!;
+      SofeyModelCatalog.byId(_tierId) ?? ModelManager.tiers['balanced']!;
 
-  /// Tiers offered in the UI, lightest first.
+  /// Tiers offered in the UI, lightest first, then anything he imported.
   List<ModelTier> get offeredTiers => [
         ModelManager.tiers['light']!,
         ModelManager.tiers['balanced']!,
+        ...ImportedModelStore.instance.entries.map((e) => e.tier),
       ];
 
   bool get isStreaming => _sub != null;
@@ -107,12 +110,13 @@ class TalkController extends ChangeNotifier {
   bool get canSend =>
       status == TalkStatus.engineReady && !isStreaming && !_disposed;
 
-  File get modelFile => File('${_dir!.path}/${tier.id}.gguf');
+  File get modelFile =>
+      File(tier.localPath ?? '${_dir!.path}/${tier.id}.gguf');
 
   /// Switches model tier. Unloads the engine first when one is loaded, so the
   /// phone never holds a model that no longer matches what the screen says.
   Future<void> selectTier(String id) async {
-    if (id == _tierId || !ModelManager.tiers.containsKey(id)) return;
+    if (id == _tierId || !SofeyModelCatalog.contains(id)) return;
     if (isStreaming ||
         status == TalkStatus.downloading ||
         status == TalkStatus.loading) {
@@ -191,7 +195,7 @@ class TalkController extends ChangeNotifier {
 
   Future<void> downloadModel() async {
     final manager = _manager;
-    if (manager == null) return;
+    if (manager == null || tier.isImported) return;
     status = TalkStatus.downloading;
     error = null;
     downloadProgress = 0;
@@ -228,7 +232,11 @@ class TalkController extends ChangeNotifier {
         _notify();
         return;
       }
-      await _service.load(modelFile.path, ctx: tier.ctx, threads: 4);
+      await _service.load(
+        modelFile.path,
+        ctx: tier.ctx,
+        threads: EnginePrefs.instance.resolveThreads(),
+      );
       status = TalkStatus.engineReady;
     } catch (e) {
       error = _describe(e);
